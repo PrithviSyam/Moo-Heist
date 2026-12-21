@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Moo Heist</title>
+<style>
+body{margin:0;overflow:hidden;background:#ffbb92;color:#fff8db;text-align:center;font:bold 17px system-ui;touch-action:none;user-select:none}
+canvas{display:block}main{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 4px #39173688}
+h1{font:1000 clamp(44px,10vw,126px)/.95 system-ui;letter-spacing:-.07em;transform:rotate(-4deg);margin:5vh auto 0;text-shadow:0 5px #643054,0 9px #412648;-webkit-text-stroke:2px #482344}
+span{color:#ffe052}section{position:absolute;bottom:5%;width:100%}
+button,aside,p{border-radius:30px;background:#35213eea;padding:10px 20px;display:inline-block;margin:5px;font:inherit;color:inherit;border:0}
+button{background:#ffdc4e;color:#392040;box-shadow:0 5px #ae5534;cursor:pointer;pointer-events:auto;padding:13px 34px;font-weight:900}
+button:hover{background:#fff197}aside{margin-top:16px}#pause{padding:9px 15px}
+#target{position:absolute;font-size:34px;color:#fff266;transform-origin:center}
+[hidden]{display:none} @media(max-width:600px){body{font-size:14px}p{max-width:80%}h1{margin-top:10vh}}
+
+#levels button{padding:8px 15px;background:#392040;color:white;box-shadow:none;border:2px solid transparent}
+#levels button[aria-pressed=true]{border-color:#fff;background:#ffe052;color:#392040}
+#levels button:disabled{background:#45374e;color:#b9acbc;cursor:default}
+#levels{pointer-events:auto}
+section{bottom:2%}
+@media(max-height:540px){h1{font-size:42px;margin:0}body{font-size:12px}p,button,#levels button{padding:5px 10px;margin:3px}}
+
+#levels{display:grid;grid-template-columns:repeat(10,1fr);max-width:535px;margin:auto;width:96%;gap:4px}
+#levels button{margin:0;padding:9px 0;font-size:15px}
+#levels button:last-child:not(:disabled){background:#c73050;color:white}
+@media(max-width:510px){#levels{grid-template-columns:repeat(5,1fr);max-width:270px}}
+@media(max-height:510px){#levels button{padding:3px 0}}
+</style>
+<main><div id="hud" hidden><aside id="score"></aside><button id="pause">Pause</button><div id="target">➤</div></div>
+<div id="menu"><h1 id="title">MOO <span>HEIST</span></h1><section><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div></main>
+<script>/*GAME*/</script></html>
