@@ -1,10 +1,33 @@
-# Moo Heist v1.1
+# Moo Heist v1.3
 
 Pilot a UFO across ten timed 3D raids. Steal cows, dodge patrol drones and clear the final farm in 26 seconds without taking a hit.
 
 ![Moo Heist on the farm](preview.png)
 
 Open **index.html** in a WebGL 2 browser. This build works offline.
+
+## Evasive flying
+
+The competitive modes and enemy AI ship together in this build. Both run offline.
+
+| First appearance | Beacon | Countermove |
+| --- | --- | --- |
+| Level 4 or Survival wave 1 | Red hunter | Save boost for the chase and open a gap. |
+| Level 5 or wave 2 | Purple interceptor | Change direction after the drone commits to your projected path. |
+| Level 6 or wave 3 | Teal guardian | Draw it away from the cow, then double back. |
+| Level 7 or wave 4 | Coordinated pair | Turn away from the flanker before it closes the escape lane. |
+
+A beacon turns yellow for 0.62 seconds before pursuit and white while chasing. After a short pursuit or loss of contact the drone backs off for 2.8 seconds. Up to two drones can engage at once. Ordinary orange patrols can still collide with you. Smart drones steer away from windmills and nearby teammates.
+
+Run `node ai.test.mjs` to test the enemy state transitions, prediction, guard response and flanking logic. The steering code lives in `enemies.mjs`.
+
+## Competitive play
+
+Catch a cow for 100 points. Catch again within four seconds and the multiplier climbs by one, up to 5×. The gold strip under the score shows the remaining combo window. Hits reset it. Campaign clears earn 10 points per full second remaining plus 250 for a clean run. Only successful raids set campaign high scores.
+
+Select **Endless Survival** to start a separate run with 30 seconds. Each cow returns elsewhere and adds three seconds at first, with a 45-second cap. Hits cost four seconds. Every five captures, cows speed up, the time reward drops by 0.25 seconds to a minimum of one, and another patrol joins until there are six. Play until the timer expires to register a completed run. Leaving through the pause menu abandons the run.
+
+Open **Stats** for the flight log and six achievements. Lifetime counters start with v1.2 and count captures even on failed attempts. Previous level unlocks, stars and times continue on the same browser and site. No account or remote leaderboard is involved.
 
 ## Personal records
 
@@ -31,7 +54,7 @@ Move with WASD, arrow keys or a drag on the playfield. Release to brake. Keep a 
 
 ## Development
 
-Run `npm ci` and then `node build.cjs` with Node.js 22. Edit the scene and simulation in **game.js**, the synthesizer in **sound.js** and the interface in **shell.html**. The build bundles Three.js into **index.html**. Rebuild after edits and commit the updated HTML to serve it directly from the repository root on GitHub Pages.
+Run `npm ci` and then `node build.cjs` with Node.js 22. Edit the scene and simulation in **game.js**, records and achievements in **competition.js**, the synthesizer in **sound.js** and the interface in **shell.html**. The build bundles Three.js into **index.html**. Rebuild after edits and commit the updated HTML to serve it directly from the repository root on GitHub Pages.
 
 The farm is built from procedural meshes. Repeated scenery uses instanced rendering. Cows steer away from nearby players and the beam pulls them toward the ship over multiple simulation steps. The camera switches from a low farm view to an overhead chase view during play.
 
@@ -58,4 +81,4 @@ From level 6, the entire herd starts outside the beam. Levels 6 and 7 have cross
 
 ## Browser regression test
 
-Run `node smoke.cjs` and open test.html in a fresh browser profile. Run `testCampaign()` in the developer console. Expect the string "10". This writes a completed campaign to the test profile. The test samples twelve starts per level, checks cow clearance and patrol variation, and verifies collisions including instant failure on level 10. It isolates progression by disabling drones during scripted captures. Keep test.html out of the published build.
+Run `node smoke.cjs` and open test.html in a fresh browser profile. Run `testCampaign()` in the developer console. Expect the string "10". This writes a completed campaign to the test profile. The test samples twelve starts per level, checks cow clearance and patrol variation, and verifies collisions including instant failure on level 10. It isolates progression by disabling drones during scripted captures. It also checks combos, wave progression, respawns, collision resets, Survival scoring and retries. Keep test.html out of the published build.

@@ -16,7 +16,7 @@ window.testCampaign=()=>{
    const start=snapshot();
    for(let frame=0;frame<120;frame++){
     elapsed+=1/60;
-    active.forEach((d,j)=>positionDrone(d,j,1/60));
+    directTeam(1/60);
    }
    attempts.push(JSON.stringify([start,snapshot()]));
   }
@@ -47,6 +47,24 @@ window.testCampaign=()=>{
   check(mode==='end'&&score>=stage.goal&&cleared===i+1);
   if(i<9){$('go').click();advanceCount(3);}
  }
+ choose(9);elapsed=2;
+ patrols[0].position.set(6,0,0);directTeam(.01);
+ check(patrols[0].brain.state==='alert'&&!$('danger').hidden);
+ for(let i=0;i<42;i++)directTeam(1/60);
+ check(patrols[0].brain.state==='pursue');
+ check(stats.wins===10&&stats.losses===2);
+ choose(7,true);play();advanceCount(3);
+ for(let n=1;n<=25;n++){
+  score++;addCapture();
+  if(n===5)check(points===1500&&combo===5&&wave===2);
+ }
+ check(stage.drones===6&&time===45&&wave===6);
+ hit();check(combo===0&&chainTime===0);
+ cows[0].root.visible=false;update(.01);check(cows[0].root.visible);
+ stop('paused');play();check(points===11500&&mode==='play');
+ time=.01;update(.02);
+ check(stats.high.survival===11500&&stats.runs===1&&cleared===10);
+ $('go').click();check(points===0&&score===0&&wave===1);
  return localStorage.getItem(saveKey)
 };`;
 const js=require('esbuild').buildSync({stdin:{contents:source,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text;

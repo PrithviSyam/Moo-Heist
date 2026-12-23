@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist v1.1</title>
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist v1.3</title>
 <style>
 body{margin:0;overflow:hidden;background:#ffbb92;color:#fff8db;text-align:center;font:bold 17px system-ui;touch-action:none;user-select:none}
 canvas{display:block}main{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 4px #39173688}
@@ -63,12 +63,40 @@ section{bottom:max(2%,env(safe-area-inset-bottom))}
 h1{margin-top:max(60px,7vh)}
 @media(max-height:560px){h1{margin-top:45px;font-size:32px}#sound{top:4px;padding:4px 10px}#record{font-size:12px;padding:3px 10px;margin-bottom:3px}}
 @media(max-height:360px){h1{font-size:24px;margin-top:36px;-webkit-text-stroke:0}#go{min-height:30px}}
+
+#levels[hidden]{display:none}
+#switchMode,#profile{background:#392040;color:#fff5cf;font-size:14px;padding:9px 15px;box-shadow:0 3px #241329}
+#profile{color:#65ffdd}
+#result,#pointsBox,#notice{width:fit-content;margin:5px auto;border-radius:20px;background:#35213eef;padding:6px 14px;color:#ffe164;font-size:14px}
+#pointsBox{overflow:hidden;position:relative;min-width:80px}
+#chain{position:absolute;bottom:0;left:0;width:100%;height:3px;background:#60ffcf;transform-origin:left}
+#notice{color:#7dffde}
+#stats{pointer-events:auto;touch-action:pan-y;text-shadow:none;background:#291c3e;color:#fff7d9;max-height:78dvh;width:min(440px,82vw);border:2px solid #885b99;border-radius:22px;padding:18px}
+#stats::backdrop{background:#151029ab}
+#stats h2{margin:0 0 10px;color:#ffe25d}
+#totals{font-weight:500;font-size:14px;line-height:1.65}
+#medals{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0;text-align:left}
+#medals div{font-size:12px;font-weight:500;background:#ffffff10;padding:10px;border-radius:10px}
+#medals b{font-size:14px;line-height:2}
+.earned b{color:#60ffce}.locked{color:#dbcde2}
+#stats footer{font-size:13px;line-height:1.5}
+@media(max-height:570px){
+ #result,#record{display:inline-block;margin:2px;padding:4px 8px;font-size:11px}
+ #switchMode,#profile,#go{padding:6px 10px;font-size:12px;min-height:30px}
+ #pointsBox,#notice{font-size:11px;padding:4px 10px;margin:3px auto}
+ #levels{margin-top:4px}
+}
+@media(max-width:510px){#switchMode,#profile,#go{padding:10px;font-size:12px}}
+@media(max-width:365px){#switchMode,#profile,#go{padding:8px 6px;margin:3px;font-size:11px}}
+
+#danger{background:#49243bef;color:#ffed95;border-left:4px solid #ffce4d;border-radius:8px;font-size:13px;width:fit-content;margin:4px auto;padding:5px 12px}
+@media(max-height:500px){#danger{position:absolute;top:51px;left:var(--left);font-size:11px}#pointsBox{margin-left:var(--left)}}
 </style>
 <main><div id="hud" hidden><div id="bar"><aside id="score"></aside><button id="pause">Pause</button></div>
-<div id="count" hidden></div><div id="meter" hidden><div id="fill"></div></div><div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
+<div id="count" hidden></div><div id="meter" hidden><div id="fill"></div></div><div id="pointsBox"><b id="points"></b><div id="chain"></div></div><div id="danger" hidden></div><div id="notice" hidden></div><div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
 <button id="boost" aria-label="Speed boost"><span><strong id="charge">BOOST</strong><small>SPACE</small></span></button><div id="target" aria-hidden="true"><svg viewBox="0 0 48 48">
 <circle cx="24" cy="24" r="22" fill="#32203e" fill-opacity=".83" stroke="#fff6ce" stroke-opacity=".6" stroke-width="1.5"/>
 <path d="M12 11 Q11 9 14 10 L39 22 Q42 24 39 26 L14 38 Q11 39 12 37 L18 24Z" fill="#ffdc39" stroke="#fff0a6" stroke-linejoin="round" stroke-width="1.6"/>
 </svg></div></div>
-<div id="menu"><div id="sound"><label><input type="checkbox" id="music" checked>Music</label><label><input type="checkbox" id="effects" checked>Sound FX</label></div><h1 id="title">MOO <span>HEIST</span></h1><section><div id="record"></div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button></main>
+<div id="menu"><div id="sound"><label><input type="checkbox" id="music" checked>Music</label><label><input type="checkbox" id="effects" checked>Sound FX</label></div><h1 id="title">MOO <span>HEIST</span></h1><section><div id="record"></div><div id="result"></div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="switchMode">Endless Survival</button><button id="go">START HEIST</button><button id="profile">Stats</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button><dialog id="stats"><h2>Flight log · <span id="tally"></span></h2><div id="totals"></div><div id="medals"></div><footer>Red hunters chase you. Purple interceptors cut ahead. Teal guardians defend cows. Yellow warns of pursuit, white means active chase.<br><br>100 points per cow. Catch again within 4 seconds to build up to 5×. Hits break the chain. Campaign wins earn 10 points per full second left and 250 for a clean run.</footer><form method="dialog"><button>Close</button></form></dialog></main>
 <script>/*GAME*/</script></html>

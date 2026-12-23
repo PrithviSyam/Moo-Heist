@@ -1,3 +1,5 @@
+import {brain,think,steer,disengage} from './enemies.mjs';
+import {stats,save,earned,openStats} from './competition.js';
 import {audioStart,cue,mix} from './sound.js';
 import * as T from 'three';
 const $=id=>document.getElementById(id), scene=new T.Scene(), camera=new T.PerspectiveCamera(49,1,.1,150);
@@ -182,7 +184,16 @@ function nextLeg(drone){
  }while(Math.hypot(x-p.x,z-p.z)<9);
  Object.assign(route,{x,z,speed:4.3+(level-7)*.75+Math.random()*3.4});
 }
+const colors={Hunter:0xff405c,Interceptor:0xab71ff,Guardian:0x00e8ce,Patrol:0xffa530};
+function rankNow(){return survival?Math.min(10,3+wave):level+1}
+function assignRole(drone,i){
+ drone.brain=brain(rankNow(),i);
+ drone.signal.material.color.setHex(colors[drone.brain.role]);
+ drone.signal.scale.setScalar(.22);
+ drone.rotation.z=0;
+}
 function launchDrone(drone,i){
+ assignRole(drone,i);
  if(level<7){positionDrone(drone,i,0);return}
  const p=drone.position;
  // Each drone gets its own sector, with a clear central launch area.
@@ -217,13 +228,45 @@ const patrols=lanes.map(z=>{
   ball(drone,blue,side*1.2,3.78,0,.5,.055,.5);
  }
  shape(drone,cone,red,0,1.6,0,1.55,3.2,1.55,.28);
+ const lamp=new T.Mesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial());
+ lamp.position.y=4.23;drone.add(lamp);drone.signal=lamp;
  return drone;
 });
+function directTeam(dt){
+ const team=patrols.slice(0,stage.drones),rank=rankNow();
+ const world={player:ship.position,vx,vz,rank,team,herd:cows,elapsed,mills};
+ const alerts=[];
+ for(const [i,d] of team.entries()){
+  const b=d.brain;
+  if(b.role==='Patrol'){positionDrone(d,i,dt);continue}
+  let goal=think(d,world,dt);
+  if(!goal){
+   if(level>=7){
+    const route=d.userData;
+    if(Math.hypot(route.x-d.position.x,route.z-d.position.z)<1.6)nextLeg(d);
+    goal=route;
+   }else{
+    const along=13*Math.sin(elapsed*(.48+i*.08)+i*2+1);
+    goal={x:i<3?along:lanes[i],z:i<3?lanes[i]:along,speed:5.6};
+   }
+  }
+  steer(d,goal,world,dt);
+  const warn=b.state==='alert',chase=b.state==='pursue';
+  d.signal.material.color.setHex(warn?0xffed59:chase?0xffffff:colors[b.role]);
+  d.signal.scale.setScalar(warn?.42:chase?.32:.22);
+  d.rotation.z=-b.dx*.035;
+  if(warn||chase)alerts.push(b.role+(warn?' spotted you':' closing in'));
+ }
+ const tag=$('danger');
+ tag.hidden=!alerts.length;
+ if(alerts.length)tag.textContent=alerts.length===2?'Two drones closing in':alerts[0];
+}
 const saveKey='moo-heist-campaign-v1';
 let cleared=0,level=0,stage,elapsed=0;
 try{cleared=Number(localStorage.getItem(saveKey))||0}catch{}
 if(!Number.isInteger(cleared)||cleared<0||cleared>stages.length)cleared=0;
 function hazards(){
+ if(level>=3)return ['Hunter · Break away when its beacon turns yellow','Purple interceptors aim ahead · Change direction','Teal guardians defend nearby cows','Drones can flank you in pairs','Random routes · Watch for paired pursuits','Five drones · Hits cost 5s','Six drones · One hit ends the run'][level-3];
  return stage.drones+' patrol'+(stage.drones===1?'':'s')+(level>=7?' on random routes':stage.drones>3?' on crossing routes':'')+' · '+(stage.cost===Infinity?'One hit ends the run':'Hits cost '+stage.cost+'s');
 }
 // Reuse meshes so repeated captures and boosts never grow the scene.
@@ -238,7 +281,7 @@ function emit(x,y,z,life,color,size,up){
  Object.assign(f,{x,y,z,life,max:life,color,size,up});
 }
 function hit(){
- hits++;cue('hit');if(!reduced)shake=.21;
+ combo=chainTime=0;pointDisplay();hits++;cue('hit');if(!reduced)shake=.21;
 }
 function animateFX(dt){
  let progress=0;
@@ -290,10 +333,78 @@ function advanceCount(dt){
  if(!countdown)mode='play';
 }
 
+let survival=false,points=0,combo=0,chainTime=0,wave=1,previousLevel=0;
+let before=[],noticeTime=0;
+const boardKey=()=>survival?'survival':String(level+1);
+function announce(text){
+ $('notice').textContent=text;noticeTime=2.2;$('notice').hidden=false;
+}
+function track(){
+ const newly=earned().filter(name=>!before.includes(name));
+ if(newly.length){announce('★ '+newly.join(' · '));before=earned()}
+ save();
+}
+function pointDisplay(){
+ $('points').textContent=points.toLocaleString('en-US')+' pts'+(combo?'  ·  ×'+combo:'');
+ $('chain').style.transform='scaleX('+chainTime/4+')';
+}
+function addCapture(){
+ combo=chainTime>0?Math.min(5,combo+1):1;chainTime=4;
+ points+=100*combo;
+ stats.cows++;stats.chain=Math.max(stats.chain,combo);
+ if(survival){
+  time=Math.min(45,time+Math.max(1,3-.25*(wave-1)));
+  stats.herd=Math.max(stats.herd,score);
+  if(score%5===0){
+   wave++;patrols.slice(0,stage.drones).forEach(assignRole);stage.speed=Math.min(1.95,1+.1*wave);
+   if(stage.drones<patrols.length){
+    const i=stage.drones++,d=patrols[i];d.visible=true;
+    launchDrone(d,i);
+    if(d.position.distanceTo(ship.position)<7)d.position.multiplyScalar(-1);
+   }
+   announce('Wave '+wave+' · '+stage.drones+' drones');
+  }
+ }
+ pointDisplay();track();
+}
+function replenish(c){
+ // Pick an open patch away from the ship, towers and the rest of the herd.
+ for(let attempt=0;attempt<40;attempt++){
+  const x=30*Math.random()-15,z=30*Math.random()-15;
+  if(Math.hypot(x-ship.position.x,z-ship.position.z)<9)continue;
+  if(mills.some(m=>Math.hypot(x-m.x,z-m.z)<3.6))continue;
+  if(cows.some(o=>o.root.visible&&Math.hypot(x-o.root.position.x,z-o.root.position.z)<2.4))continue;
+  c.root.position.set(x,0,z);c.lift=0;c.body.position.y=0;c.body.rotation.z=0;
+  c.body.scale.setScalar(1);c.root.visible=true;break;
+ }
+}
+function settle(win){
+ const id=boardKey(),prior=stats.high[id]||0;
+ if(survival){
+  stats.runs++;stats.longest=Math.max(stats.longest,elapsed);
+ }else if(win){
+  stats.wins++;if(!hits)stats.clean++;
+  points+=Math.floor(time)*10+(hits?0:250);
+ }else stats.losses++;
+ if(survival||win)stats.high[id]=Math.max(prior,points);
+ const fresh=earned().filter(name=>!before.includes(name));
+ track();
+ $('result').textContent=points+' pts · '+(points>prior&&(survival||win)?'New best!':'Best '+(stats.high[id]||0))+(fresh.length?' · ★ '+fresh.join(', '):'');
+}
+$('profile').onclick=openStats;
+$('switchMode').onclick=()=>choose(survival?previousLevel:7,!survival);
+
 let bearing=null;
-function choose(i){
+function choose(i,endless=false){
+ survival=endless;
+ if(!survival)previousLevel=i;
+ points=combo=chainTime=noticeTime=0;wave=1;before=earned();pointDisplay();
+ $('notice').hidden=true;$('danger').hidden=true;
+ $('levels').hidden=survival;
+ $('switchMode').textContent=survival?'Campaign':'Endless Survival';
+ $('result').textContent='Best score · '+(stats.high[survival?'survival':i+1]||0);
  bearing=null;$('target').style.opacity='0';
- level=i;stage=stages[i];mode='intro';
+ level=i;stage=survival?{name:'Survival',seconds:30,goal:Infinity,speed:1.1,sky:0x78cadb,drones:2,cost:4}:stages[i];mode='intro';
  hits=shake=countdown=0;record();
  for(const f of sparks)f.life=0;
  flecks.count=0;$('meter').hidden=true;$('score').classList.remove('urgent');
@@ -316,6 +427,13 @@ function choose(i){
  $('info').textContent=(i+1)+' · '+stage.name+'  —  '+stage.goal+' cows in '+stage.seconds+'s';
  $('tips').textContent=i===0?(touch?'Drag the stick · Tap BOOST · Hover over cows':'Arrow keys or WASD · Space to boost · Hover over cows'):hazards();
  $('go').textContent='START LEVEL '+(i+1);
+ if(survival){
+  $('record').textContent='Longest flight · '+stats.longest.toFixed(1)+'s';
+  $('score').textContent='Wave 1 · 0 cows · 30s';
+  $('info').textContent='Endless Survival · Start with 30s';
+  $('tips').textContent='Catches add time · Hits cost 4s · Next wave every 5 cows';
+  $('go').textContent='START SURVIVAL';
+ }
  $('go').onclick=play;
  showLevels();
 }
@@ -339,7 +457,18 @@ function stop(state){
  clearInput();mode=state;$('menu').hidden=false;$('hud').hidden=true;
  const paused=state==='paused',win=score>=stage.goal,final=level===stages.length-1;
  mix(false,0,false);
- if(!paused){cue(win?'win':'loss');record(win)}
+ if(!paused){
+  cue(win?'win':'loss');if(!survival)record(win);settle(win);
+ }else $('result').textContent=points+' pts · Best '+(stats.high[boardKey()]||0);
+ if(survival){
+  $('title').textContent=paused?'PAUSED':'TIME’S UP';
+  $('info').textContent='Wave '+wave+' · '+score+' cows · '+elapsed.toFixed(1)+'s flown';
+  $('record').textContent='Longest flight · '+stats.longest.toFixed(1)+'s';
+  $('tips').textContent=paused?'Switching modes ends this run':'Catch another cow within 4s to build your combo';
+  $('go').textContent=paused?'RESUME':'TRY AGAIN';
+  $('go').onclick=paused?play:()=>{choose(7,true);play()};
+  return;
+ }
  if(win){
   cleared=Math.max(cleared,level+1);
   try{localStorage.setItem(saveKey,cleared)}catch{}
@@ -356,6 +485,7 @@ $('pause').onclick=()=>stop('paused');
 onblur=()=>{if(mode==='play'||mode==='count')stop('paused')};
 const keyName=e=>e.key?.startsWith('Arrow')?e.key:e.code;
 onkeydown=e=>{
+ if($('stats').open)return;
  if(mode==='play'&&e.code==='Space'){
   e.preventDefault();if(!e.repeat)sprint();return;
  }
@@ -394,6 +524,10 @@ for(const surface of [pad,canvas]){
 }
 const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
 function update(dt){
+ chainTime=Math.max(0,chainTime-dt);
+ if(!chainTime)combo=0;
+ if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').hidden=true}
+ if(survival)for(const c of cows)if(!c.root.visible)replenish(c);
  time=Math.max(0,time-dt);stun=Math.max(0,stun-dt);
  const x=dx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
  const z=dz+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
@@ -413,12 +547,13 @@ function update(dt){
  saucer.rotation.z=-vx*.032;saucer.rotation.x=vz*.032;
  let nearest=null,distance=Infinity;
  elapsed+=dt;
+ directTeam(dt);
  for(let i=0;i<stage.drones;i++){
   const drone=patrols[i];
-  positionDrone(drone,i,dt);
+
   const a=p.x-drone.position.x,b=p.z-drone.position.z,d=Math.hypot(a,b);
   if(stun<=0&&d<2.05){
-   hit();buzz(85);stun=.52;vx=8*a/(d||1);vz=8*b/(d||1);time=Math.max(0,time-stage.cost);
+   disengage(drone.brain);hit();buzz(85);stun=.52;vx=8*a/(d||1);vz=8*b/(d||1);time=Math.max(0,time-stage.cost);
   }
  }
  if(time<=0){stop('end');return}
@@ -428,7 +563,7 @@ function update(dt){
   if(d<distance){nearest=q;distance=d}
   if(d<1.55&&stun<=0){
    if(!c.lift)cue("lift");c.lift+=dt*1.5;q.x-=a*dt*6;q.z-=b*dt*6;c.body.rotation.y+=dt*7;
-   if(c.lift>=1){cue("catch");buzz(25);score++;c.root.visible=false;continue}
+   if(c.lift>=1){cue("catch");buzz(25);score++;addCapture();c.root.visible=false;continue}
   }else{
    c.lift=Math.max(0,c.lift-dt*2);
    c.angle+=Math.sin(elapsed+c.x)*dt;
@@ -451,7 +586,7 @@ function update(dt){
   c.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*9)*(i===0||i===3?1:-1)*.4);
  }
  beam.material.opacity=distance<1.55?.5:.22;
- $('score').textContent='LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stage.cost===Infinity?' · NO HITS':stun?'  −'+stage.cost+'s':'');
+ $('score').textContent=survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stage.cost===Infinity?' · NO HITS':stun?'  −'+stage.cost+'s':'');
  const arrow=$('target');
  if(nearest&&distance>2.6){
   const aim=Math.atan2((nearest.z-p.z)*.78,nearest.x-p.x);
@@ -474,7 +609,7 @@ function frame(now){
  else if(mode==='play'){
   if(elapsed>.23)$('count').hidden=true;
   for(let left=dt;left>0&&mode==='play';left-=1/60)update(Math.min(left,1/60));
-  paintBoost();animateFX(dt);
+  paintBoost();animateFX(dt);pointDisplay();
   $('score').classList.toggle('urgent',time<=10);
   mix(mode==='play',Math.hypot(vx,vz),time<=10);
  }
