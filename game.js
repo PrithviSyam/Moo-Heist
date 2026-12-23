@@ -172,7 +172,36 @@ const stages=[
  ['Zero Margin',14,26,0x941841,1.6,6,Infinity]
 ].map(([name,goal,seconds,sky,speed,drones,cost])=>({name,goal,seconds,sky,speed,drones,cost}));
 const lanes=[-8,6,-2,-11,4,12];
-function positionDrone(drone,i){
+// Late patrols take independent legs across the field. Ease into each new heading.
+function nextLeg(drone){
+ const route=drone.userData,p=drone.position;
+ let x,z;
+ do{
+  x=Math.random()*30-15;z=Math.random()*30-15;
+ }while(Math.hypot(x-p.x,z-p.z)<9);
+ Object.assign(route,{x,z,speed:4.3+(level-7)*.75+Math.random()*3.4});
+}
+function launchDrone(drone,i){
+ if(level<7){positionDrone(drone,i,0);return}
+ const p=drone.position;
+ // Each drone gets its own sector, with a clear central launch area.
+ const angle=2*Math.PI*(i+.12+.76*Math.random())/stage.drones;
+ const radius=11+4*Math.random();
+ p.set(radius*Math.cos(angle),0,radius*Math.sin(angle));
+ Object.assign(drone.userData,{vx:0,vz:0});
+ nextLeg(drone);
+}
+function positionDrone(drone,i,dt){
+ if(level>=7){
+  const r=drone.userData,p=drone.position;
+  if(Math.hypot(r.x-p.x,r.z-p.z)<1.6)nextLeg(drone);
+  const heading=Math.atan2(r.z-p.z,r.x-p.x);
+  const gain=1-Math.exp(-6*dt);
+  r.vx+=(Math.cos(heading)*r.speed-r.vx)*gain;
+  r.vz+=(Math.sin(heading)*r.speed-r.vz)*gain;
+  p.x+=r.vx*dt;p.z+=r.vz*dt;
+  return;
+ }
  const along=13*Math.sin(elapsed*(.48+i*.08)+i*2+1);
  drone.position.set(i<3?along:lanes[i],0,i<3?lanes[i]:along);
 }
@@ -194,18 +223,24 @@ let cleared=0,level=0,stage,elapsed=0;
 try{cleared=Number(localStorage.getItem(saveKey))||0}catch{}
 if(!Number.isInteger(cleared)||cleared<0||cleared>stages.length)cleared=0;
 function hazards(){
- return stage.drones+' patrol'+(stage.drones===1?'':'s')+(stage.drones>3?' on crossing routes':'')+' · '+(stage.cost===Infinity?'One hit ends the run':'Hits cost '+stage.cost+'s');
+ return stage.drones+' patrol'+(stage.drones===1?'':'s')+(level>=7?' on random routes':stage.drones>3?' on crossing routes':'')+' · '+(stage.cost===Infinity?'One hit ends the run':'Hits cost '+stage.cost+'s');
 }
+let bearing=null;
 function choose(i){
+ bearing=null;$('target').style.opacity='0';
  level=i;stage=stages[i];mode='intro';
  scene.background.set(stage.sky);scene.fog.color.set(stage.sky);
  sun.intensity=[2.1,2.3,1.9,1.45,.95,1.8,2.2,1.65,.92,1.25][i];
  ship.position.set(0,0,0);saucer.rotation.set(0,0,0);
  beam.material.opacity=.22;
  cooldown=0;paintBoost();elapsed=0;time=stage.seconds;score=vx=vz=stun=0;
- patrols.forEach((d,j)=>{d.visible=j<stage.drones;positionDrone(d,j)});
+ patrols.forEach((d,j)=>{d.visible=j<stage.drones;launchDrone(d,j)});
  for(const c of cows){
-  c.root.visible=true;c.root.position.set(c.x,0,c.z);c.lift=0;
+  c.root.visible=true;c.root.position.set(c.x,0,c.z);
+  if(i>=5&&c===cows[0]){
+   const [x,z]=[[7,4],[-7,2],[5,-11],[-5,-12],[12,12]][i-5];
+   c.root.position.set(x,0,z);
+  }c.lift=0;
   c.angle=c.x*.9;c.body.rotation.y=0;c.body.position.y=0;c.body.scale.setScalar(1);
  }
  $('title').innerHTML='MOO <span>HEIST</span>';
@@ -306,7 +341,7 @@ function update(dt){
  elapsed+=dt;
  for(let i=0;i<stage.drones;i++){
   const drone=patrols[i];
-  positionDrone(drone,i);
+  positionDrone(drone,i,dt);
   const a=p.x-drone.position.x,b=p.z-drone.position.z,d=Math.hypot(a,b);
   if(stun<=0&&d<2.05){
    buzz(85);stun=.52;vx=8*a/(d||1);vz=8*b/(d||1);time=Math.max(0,time-stage.cost);
@@ -342,12 +377,18 @@ function update(dt){
  }
  beam.material.opacity=distance<1.55?.5:.22;
  $('score').textContent='LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stage.cost===Infinity?' · NO HITS':stun?'  −'+stage.cost+'s':'');
- const arrow=$('target');arrow.hidden=!nearest||distance<4;
- if(!arrow.hidden){
-  const angle=Math.atan2((nearest.z-p.z)*.65,nearest.x-p.x);
-  arrow.style.left=(innerWidth/2+Math.cos(angle)*innerWidth*.37-15)+'px';
-  arrow.style.top=(innerHeight*.56+Math.sin(angle)*innerHeight*.32-23)+'px';
-  arrow.style.transform='rotate('+angle+'rad)';
+ const arrow=$('target');
+ if(nearest&&distance>2.6){
+  const aim=Math.atan2((nearest.z-p.z)*.78,nearest.x-p.x);
+  if(bearing===null)bearing=aim;
+  const delta=aim-bearing;
+  bearing+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-16*dt));
+  const radius=Math.min(innerWidth*.31,innerHeight*.29,210);
+  const x=Math.cos(bearing)*radius,y=Math.sin(bearing)*radius;
+  arrow.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) rotate('+bearing+'rad)';
+  arrow.style.opacity=Math.min(1,(distance-2.6)/.8);
+ }else{
+  arrow.style.opacity='0';bearing=null;
  }
  if(score>=stage.goal||time<=0)stop('end');
 }

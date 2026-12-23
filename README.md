@@ -46,8 +46,8 @@ Three.js is distributed under the MIT license. See THREE-LICENSE.txt.
 
 Win to unlock the next farm. The selector lets you retry unlocked levels. Progress is local to this browser and origin. Opening a new offline filename may start a fresh save.
 
-From Crossfire onward, watch for vertical patrols crossing horizontal lanes. Zero Margin requires a perfect run. Start moving while a cow is lifting to save time.
+From level 6, the entire herd starts outside the beam. Levels 6 and 7 have crossing patrol lanes. In levels 8–10, drones start in random sectors around the farm and change speed and heading as they select new destinations. Retrying generates a fresh patrol layout. Zero Margin requires a perfect run. Start moving while a cow is lifting to save time.
 
 ## Browser regression test
 
-Run `node smoke.cjs` and open test.html in a fresh browser profile. Run `testCampaign()` in the developer console. Expect the string "10". This writes a completed campaign to the test profile. Levels 1–9 use scripted positioning to test progression. The final test checks a fatal collision and replays directional inputs at 60 simulation steps per second. Keep test.html out of the published build.
+Run `node smoke.cjs` and open test.html in a fresh browser profile. Run `testCampaign()` in the developer console. Expect the string "10". This writes a completed campaign to the test profile. The test samples twelve starts per level, checks cow clearance and patrol variation, and verifies collisions including instant failure on level 10. It isolates progression by disabling drones during scripted captures. Keep test.html out of the published build.

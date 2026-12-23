@@ -4,6 +4,25 @@ const source=fs.readFileSync('game.js','utf8')+`
 window.testCampaign=()=>{
  const check=(value)=>{if(!value)throw Error('campaign check failed at '+level+' '+mode)};
  check($('levels').children[1].disabled);
+ for(let i=0;i<10;i++){
+  const attempts=[];
+  for(let trial=0;trial<12;trial++){
+   choose(i);
+   const closest=Math.min(...cows.map(c=>c.root.position.length()));
+   check(i<5?closest<1:closest>4);
+   const active=patrols.slice(0,stage.drones);
+   if(i>=7)check(active.every(d=>d.position.length()>=10.99));
+   const snapshot=()=>active.map(d=>[d.position.x,d.position.z,d.userData.speed]);
+   const start=snapshot();
+   for(let frame=0;frame<120;frame++){
+    elapsed+=1/60;
+    active.forEach((d,j)=>positionDrone(d,j,1/60));
+   }
+   attempts.push(JSON.stringify([start,snapshot()]));
+  }
+  check(new Set(attempts).size===(i<7?1:12));
+ }
+ choose(0);
  play();time=.01;update(.02);check(mode==='end'&&cleared===0);
  $('go').click();
  for(let i=0;i<10;i++){
@@ -14,20 +33,16 @@ window.testCampaign=()=>{
   if(i===9){
    check(mode==='end'&&cleared===9);
    $('go').click();
-   // Replay 250 ms directional inputs through the actual movement and collision logic.
-   for(const direction of [8,8,6,5,5,6,8,8,6,4,5,4,5,6,2,3,1,2,1,2,2,0,3,2,2,1,2,1,1,9,9,1,8,9,9,9,1,0,0,1,9,6,6,7,7,9,7,6,6,6,6,4,3,4,5,4,3,2,9,9,0,9,9,7,7,8,8,6,2,0]){
-    const angle=direction*Math.PI/5+.26;
-    dx=direction===10?0:Math.cos(angle);
-    dz=direction===10?0:Math.sin(angle);
-    for(let f=0;f<15&&mode==='play';f++)update(1/60);
-   }
   }
-  // Move the UFO onto successive cows. Simulate beam, timer and collisions.
-  for(let j=0;i<9&&j<800&&mode==='play';j++){
+  // Isolate capture and progression from patrol collisions after testing hits.
+  const savedCount=stage.drones;
+  stage.drones=0;
+  for(let j=0;j<800&&mode==='play';j++){
    const cow=cows.find(c=>c.root.visible);
    ship.position.copy(cow.root.position);
    update(1/30);
   }
+  stage.drones=savedCount;
   check(mode==='end'&&score>=stage.goal&&cleared===i+1);
   if(i<9)$('go').click();
  }

@@ -7,7 +7,9 @@ span{color:#ffe052}section{position:absolute;bottom:5%;width:100%}
 button,aside,p{border-radius:30px;background:#35213eea;padding:10px 20px;display:inline-block;margin:5px;font:inherit;color:inherit;border:0}
 button{background:#ffdc4e;color:#392040;box-shadow:0 5px #ae5534;cursor:pointer;pointer-events:auto;padding:13px 34px;font-weight:900}
 button:hover{background:#fff197}aside{margin-top:16px}#pause{padding:9px 15px}
-#target{position:absolute;font-size:34px;color:#fff266;transform-origin:center}
+#target{position:absolute;left:50%;top:52%;width:clamp(35px,5.8vmin,49px);opacity:0;
+filter:drop-shadow(0 2px 2px #30173666);transition:opacity .12s;pointer-events:none}
+#target svg{display:block;width:100%}
 [hidden]{display:none} @media(max-width:600px){body{font-size:14px}p{max-width:80%}h1{margin-top:10vh}}
 
 #levels button{padding:8px 15px;background:#392040;color:white;box-shadow:none;border:2px solid transparent}
@@ -50,6 +52,9 @@ section{bottom:max(2%,env(safe-area-inset-bottom))}
 </style>
 <main><div id="hud" hidden><div id="bar"><aside id="score"></aside><button id="pause">Pause</button></div>
 <div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
-<button id="boost" aria-label="Speed boost"><span><strong id="charge">BOOST</strong><small>SPACE</small></span></button><div id="target">➤</div></div>
+<button id="boost" aria-label="Speed boost"><span><strong id="charge">BOOST</strong><small>SPACE</small></span></button><div id="target" aria-hidden="true"><svg viewBox="0 0 48 48">
+<circle cx="24" cy="24" r="22" fill="#32203e" fill-opacity=".83" stroke="#fff6ce" stroke-opacity=".6" stroke-width="1.5"/>
+<path d="M12 11 Q11 9 14 10 L39 22 Q42 24 39 26 L14 38 Q11 39 12 37 L18 24Z" fill="#ffdc39" stroke="#fff0a6" stroke-linejoin="round" stroke-width="1.6"/>
+</svg></div></div>
 <div id="menu"><h1 id="title">MOO <span>HEIST</span></h1><section><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button></main>
 <script>/*GAME*/</script></html>
