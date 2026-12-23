@@ -1,10 +1,21 @@
 # Moo Heist
 
-A tiny alien takes on ten timed raids. The cows have other plans.
+Pilot a UFO across ten timed 3D raids. Steal cows, dodge patrol drones and clear the final farm in 26 seconds without taking a hit.
 
 ![Moo Heist on the farm](preview.png)
 
 Open **index.html** in a WebGL 2 browser. This build works offline.
+
+## Controls
+
+| Action | Phone or tablet | Desktop |
+| --- | --- | --- |
+| Fly | Drag the left stick or the playfield | Arrow keys, WASD or mouse drag |
+| Boost | Tap BOOST while steering | Space |
+| Pause | Tap Pause | Escape |
+| Fullscreen | Tap the top-right icon | Click the top-right icon |
+
+Boost lasts 0.8 seconds and recharges five seconds after activation. The ring shows when it is ready again. Fullscreen and vibration depend on browser and device support.
 
 ## Flying
 

@@ -118,7 +118,46 @@ for(const [x,z] of [[0,.3],[-3,3],[4,2],[-4,-7],[11,-11],[-12,6],[1,11],[-12,-12
 }
 let mode='intro',time=60,score=0,vx=0,vz=0,stun=0,drag=null,dx=0,dz=0,t=0;
 const keys=new Set(),clamp=(v,r=16.5)=>Math.max(-r,Math.min(r,v));
-function clearInput(){keys.clear();drag=null;dx=dz=0}
+const touch=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;
+document.body.classList.toggle('touch',touch);
+const pad=$('pad'),knob=$('knob'),boost=$('boost'),full=$('full');
+let cooldown=0;
+const recharge=5,duration=.8;
+function buzz(ms){
+ if(touch && navigator.vibrate) navigator.vibrate(ms);
+}
+function paintBoost(){
+ const active=cooldown>recharge-duration;
+ boost.classList.toggle('active',active);
+ boost.style.setProperty('--fill',(active?100:(1-cooldown/recharge)*100)+'%');
+ $('charge').textContent=active?'GO!':cooldown>0?Math.ceil(cooldown)+'s':'BOOST';
+}
+function sprint(){
+ if(mode!=='play'||stun>0||cooldown>0)return;
+ cooldown=recharge;paintBoost();
+}
+boost.onpointerdown=e=>{e.preventDefault();sprint()};
+boost.onclick=e=>{if(!e.detail)sprint()};
+function releaseStick(){
+ drag=null;dx=dz=0;knob.style.transform='';
+}
+function clearInput(){keys.clear();releaseStick()}
+const root=document.documentElement;
+full.hidden=!document.fullscreenEnabled;
+full.onclick=async()=>{
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else await root.requestFullscreen();
+ }catch{full.hidden=true}
+};
+document.addEventListener('fullscreenchange',()=>{
+ full.textContent=document.fullscreenElement?'×':'⛶';
+ full.setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen');
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&mode==='play')stop('paused');
+});
+window.addEventListener('resize',releaseStick);
 const stages=[
  // Name, herd target, seconds, sky, speed, patrol count, hit cost
  ['First Flight',6,48,0xffbb99,1,0,2],
@@ -163,7 +202,7 @@ function choose(i){
  sun.intensity=[2.1,2.3,1.9,1.45,.95,1.8,2.2,1.65,.92,1.25][i];
  ship.position.set(0,0,0);saucer.rotation.set(0,0,0);
  beam.material.opacity=.22;
- elapsed=0;time=stage.seconds;score=vx=vz=stun=0;
+ cooldown=0;paintBoost();elapsed=0;time=stage.seconds;score=vx=vz=stun=0;
  patrols.forEach((d,j)=>{d.visible=j<stage.drones;positionDrone(d,j)});
  for(const c of cows){
   c.root.visible=true;c.root.position.set(c.x,0,c.z);c.lift=0;
@@ -171,7 +210,7 @@ function choose(i){
  }
  $('title').innerHTML='MOO <span>HEIST</span>';
  $('info').textContent=(i+1)+' · '+stage.name+'  —  '+stage.goal+' cows in '+stage.seconds+'s';
- $('tips').textContent=i===0?'Arrow keys ← ↑ ↓ → · WASD · Drag · Hover to collect cows':hazards();
+ $('tips').textContent=i===0?(touch?'Drag the stick · Tap BOOST · Hover over cows':'Arrow keys or WASD · Space to boost · Hover over cows'):hazards();
  $('go').textContent='START LEVEL '+(i+1);
  $('go').onclick=play;
  showLevels();
@@ -208,6 +247,9 @@ $('pause').onclick=()=>stop('paused');
 onblur=()=>{if(mode==='play')stop('paused')};
 const keyName=e=>e.key?.startsWith('Arrow')?e.key:e.code;
 onkeydown=e=>{
+ if(mode==='play'&&e.code==='Space'){
+  e.preventDefault();if(!e.repeat)sprint();return;
+ }
  if(mode==='play' && keyName(e)?.startsWith('Arrow'))e.preventDefault();
  if(e.code==='Escape'&&!e.repeat){
   if(mode==='play')stop('paused');else if(mode==='paused')play();
@@ -216,20 +258,38 @@ onkeydown=e=>{
 };
 onkeyup=e=>keys.delete(keyName(e));
 const canvas=renderer.domElement;
-canvas.onpointerdown=e=>{
- if(mode!=='play')return;
- canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];
-};
-canvas.onpointermove=e=>{
- if(drag){dx=(e.clientX-drag[0])/48;dz=(e.clientY-drag[1])/48}
-};
-canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;dx=dz=0};
+// Only the steering pointer owns movement. A second thumb can boost.
+for(const surface of [pad,canvas]){
+ function steer(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  const x=e.clientX-drag.x,y=e.clientY-drag.y;
+  const radius=pad.clientWidth*.29||48;
+  const length=Math.hypot(x,y),scale=Math.max(radius,length);
+  dx=x/scale;dz=y/scale;
+  knob.style.transform='translate('+dx*radius+'px,'+dz*radius+'px)';
+  if(length<radius*.09)dx=dz=0;
+ }
+ surface.onpointerdown=e=>{
+  if(mode!=='play'||drag)return;
+  if(e.pointerType==='touch')document.body.classList.add('touch');
+  surface.setPointerCapture(e.pointerId);
+  const rect=pad.getBoundingClientRect();
+  drag={id:e.pointerId,x:surface===pad?rect.left+rect.width/2:e.clientX,
+   y:surface===pad?rect.top+rect.height/2:e.clientY};
+  steer(e);
+ };
+ surface.onpointermove=steer;
+ surface.onlostpointercapture=surface.onpointerup=surface.onpointercancel=e=>{
+  if(drag?.id===e.pointerId)releaseStick();
+ };
+}
 const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
 function update(dt){
  time=Math.max(0,time-dt);stun=Math.max(0,stun-dt);
  const x=dx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
  const z=dz+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
- const speed=9/Math.max(1,Math.hypot(x,z));
+ if(cooldown>0)cooldown=Math.max(0,cooldown-dt);
+ const speed=(cooldown>recharge-duration?15:9)/Math.max(1,Math.hypot(x,z));
  const p=ship.position;
  if(stun<=0){
   vx+=(speed*x-vx)*(1-Math.exp(-11*dt));vz+=(speed*z-vz)*(1-Math.exp(-11*dt));
@@ -238,7 +298,7 @@ function update(dt){
  for(const m of mills){
   const a=p.x-m.x,b=p.z-m.z,d=Math.hypot(a,b);
   if(d<2.3&&stun<=0){
-   stun=.45;vx=8*a/(d||1);vz=8*b/(d||1);time=Math.max(0,time-stage.cost);
+   buzz(85);stun=.45;vx=8*a/(d||1);vz=8*b/(d||1);time=Math.max(0,time-stage.cost);
   }
  }
  saucer.rotation.z=-vx*.032;saucer.rotation.x=vz*.032;
@@ -249,7 +309,7 @@ function update(dt){
   positionDrone(drone,i);
   const a=p.x-drone.position.x,b=p.z-drone.position.z,d=Math.hypot(a,b);
   if(stun<=0&&d<2.05){
-   stun=.52;vx=8*a/(d||1);vz=8*b/(d||1);time=Math.max(0,time-stage.cost);
+   buzz(85);stun=.52;vx=8*a/(d||1);vz=8*b/(d||1);time=Math.max(0,time-stage.cost);
   }
  }
  if(time<=0){stop('end');return}
@@ -259,7 +319,7 @@ function update(dt){
   if(d<distance){nearest=q;distance=d}
   if(d<1.55&&stun<=0){
    c.lift+=dt*1.5;q.x-=a*dt*6;q.z-=b*dt*6;c.body.rotation.y+=dt*7;
-   if(c.lift>=1){score++;c.root.visible=false;continue}
+   if(c.lift>=1){buzz(25);score++;c.root.visible=false;continue}
   }else{
    c.lift=Math.max(0,c.lift-dt*2);
    c.angle+=Math.sin(elapsed+c.x)*dt;
@@ -296,6 +356,7 @@ function frame(now){
  const dt=Math.max(0,Math.min(.2,(now-last)/1000));last=now;
  if(mode==='play'){
   for(let left=dt;left>0&&mode==='play';left-=1/60)update(Math.min(left,1/60));
+  paintBoost();
  }
  if(mode==='play'||mode==='intro'){
   t+=dt;saucer.position.y=3.6+.13*Math.sin(t*3);
@@ -306,7 +367,7 @@ function frame(now){
   camera.position.set(2.4,5.7,camera.aspect<.85?13:10);
   camera.lookAt(0,2.35,0);
  }else{
-  camera.position.set(p.x,13,p.z+10);camera.lookAt(p.x,.5,p.z);
+  const zoom=Math.min(1.6,Math.max(1,.85/camera.aspect));camera.position.set(p.x,13*zoom,p.z+10*zoom);camera.lookAt(p.x,.5,p.z);
  }
  renderer.render(scene,camera);requestAnimationFrame(frame);
 }
