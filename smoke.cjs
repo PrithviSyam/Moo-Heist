@@ -23,8 +23,8 @@ window.testCampaign=()=>{
   check(new Set(attempts).size===(i<7?1:12));
  }
  choose(0);
- play();time=.01;update(.02);check(mode==='end'&&cleared===0);
- $('go').click();
+ play();check(countdown===3);advanceCount(3);time=.01;update(.02);check(mode==='end'&&cleared===0);
+ $('go').click();advanceCount(3);
  for(let i=0;i<10;i++){
   check(level===i&&mode==='play'&&score===0);
   if(stage.drones){
@@ -32,7 +32,7 @@ window.testCampaign=()=>{
   }
   if(i===9){
    check(mode==='end'&&cleared===9);
-   $('go').click();
+   $('go').click();advanceCount(3);
   }
   // Isolate capture and progression from patrol collisions after testing hits.
   const savedCount=stage.drones;
@@ -43,8 +43,9 @@ window.testCampaign=()=>{
    update(1/30);
   }
   stage.drones=savedCount;
+  check(JSON.parse(localStorage.getItem('moo-record-v1-'+i)).stars>=1);
   check(mode==='end'&&score>=stage.goal&&cleared===i+1);
-  if(i<9)$('go').click();
+  if(i<9){$('go').click();advanceCount(3);}
  }
  return localStorage.getItem(saveKey)
 };`;

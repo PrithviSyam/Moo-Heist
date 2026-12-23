@@ -1,10 +1,18 @@
-# Moo Heist
+# Moo Heist v1.1
 
 Pilot a UFO across ten timed 3D raids. Steal cows, dodge patrol drones and clear the final farm in 26 seconds without taking a hit.
 
 ![Moo Heist on the farm](preview.png)
 
 Open **index.html** in a WebGL 2 browser. This build works offline.
+
+## Personal records
+
+Each level begins with a three-second countdown. The timer starts at GO. Finish to earn a star, avoid all hits for another, and keep at least 20% of the starting time for the third. Your highest rating and quickest winning run are saved separately for each farm in this browser. The stopwatch counts active flight time. Collision penalties affect the remaining level timer.
+
+## Music and effects
+
+Use the Music and Sound FX checkboxes before starting or while paused. The original Web Audio score accelerates in the last ten seconds. The menu remembers both settings. Capture progress appears above the craft. Reduced motion disables the boost trail, beam particles, screen shake and warning pulse.
 
 ## Controls
 
@@ -23,7 +31,7 @@ Move with WASD, arrow keys or a drag on the playfield. Release to brake. Keep a 
 
 ## Development
 
-Run `npm ci` and then `node build.cjs` with Node.js 22. Edit the scene and simulation in **game.js** and the interface in **shell.html**. The build bundles Three.js into **index.html**. Rebuild after edits and commit the updated HTML to serve it directly from the repository root on GitHub Pages.
+Run `npm ci` and then `node build.cjs` with Node.js 22. Edit the scene and simulation in **game.js**, the synthesizer in **sound.js** and the interface in **shell.html**. The build bundles Three.js into **index.html**. Rebuild after edits and commit the updated HTML to serve it directly from the repository root on GitHub Pages.
 
 The farm is built from procedural meshes. Repeated scenery uses instanced rendering. Cows steer away from nearby players and the beam pulls them toward the ship over multiple simulation steps. The camera switches from a low farm view to an overhead chase view during play.
 

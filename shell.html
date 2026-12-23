@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist</title>
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist v1.1</title>
 <style>
 body{margin:0;overflow:hidden;background:#ffbb92;color:#fff8db;text-align:center;font:bold 17px system-ui;touch-action:none;user-select:none}
 canvas{display:block}main{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 4px #39173688}
@@ -49,12 +49,26 @@ section{bottom:max(2%,env(safe-area-inset-bottom))}
 }
 @media(max-height:450px){#levels{width:80%}section{bottom:2px}#tips{margin:2px}}
 @media(max-width:340px){#bar{font-size:10px}#score,#pause{padding:9px 5px}}
+
+#sound,#record,#meter,#count{position:absolute;left:50%;transform:translateX(-50%);background:#32203eeb;border-radius:24px;white-space:nowrap}
+#sound{pointer-events:auto;top:max(10px,env(safe-area-inset-top));font-size:13px;padding:7px 12px}
+#sound label{cursor:pointer;padding:5px}input{accent-color:#ffdc4e;vertical-align:middle}
+#record{position:static;transform:none;margin:0 auto 7px;width:fit-content;color:#ffde65;padding:6px 14px;font-size:14px}
+#count{top:38%;font-size:clamp(54px,12vmin,110px);font-weight:1000;color:#ffdf57;padding:0 24px;transform:translate(-50%,-50%)}
+#meter{top:27%;padding:4px;width:90px}
+#fill{background:#65ffdd;height:6px;transform-origin:left;border-radius:8px}
+#score.urgent{background:#a72e41;outline:2px solid #ffe5bf}
+@media(prefers-reduced-motion:no-preference){#score.urgent{animation:warn .65s ease-in-out infinite alternate}}
+@keyframes warn{to{box-shadow:0 0 16px #ff513d;transform:scale(1.04)}}
+h1{margin-top:max(60px,7vh)}
+@media(max-height:560px){h1{margin-top:45px;font-size:32px}#sound{top:4px;padding:4px 10px}#record{font-size:12px;padding:3px 10px;margin-bottom:3px}}
+@media(max-height:360px){h1{font-size:24px;margin-top:36px;-webkit-text-stroke:0}#go{min-height:30px}}
 </style>
 <main><div id="hud" hidden><div id="bar"><aside id="score"></aside><button id="pause">Pause</button></div>
-<div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
+<div id="count" hidden></div><div id="meter" hidden><div id="fill"></div></div><div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
 <button id="boost" aria-label="Speed boost"><span><strong id="charge">BOOST</strong><small>SPACE</small></span></button><div id="target" aria-hidden="true"><svg viewBox="0 0 48 48">
 <circle cx="24" cy="24" r="22" fill="#32203e" fill-opacity=".83" stroke="#fff6ce" stroke-opacity=".6" stroke-width="1.5"/>
 <path d="M12 11 Q11 9 14 10 L39 22 Q42 24 39 26 L14 38 Q11 39 12 37 L18 24Z" fill="#ffdc39" stroke="#fff0a6" stroke-linejoin="round" stroke-width="1.6"/>
 </svg></div></div>
-<div id="menu"><h1 id="title">MOO <span>HEIST</span></h1><section><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button></main>
+<div id="menu"><div id="sound"><label><input type="checkbox" id="music" checked>Music</label><label><input type="checkbox" id="effects" checked>Sound FX</label></div><h1 id="title">MOO <span>HEIST</span></h1><section><div id="record"></div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button></main>
 <script>/*GAME*/</script></html>
