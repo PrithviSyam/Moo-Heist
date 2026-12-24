@@ -1,10 +1,16 @@
-# Moo Heist v1.3
+# Moo Heist v1.4 · Christmas Edition
 
 Pilot a UFO across ten timed 3D raids. Steal cows, dodge patrol drones and clear the final farm in 26 seconds without taking a hit.
 
 ![Moo Heist on the farm](preview.png)
 
 Open **index.html** in a WebGL 2 browser. This build works offline.
+
+## Christmas on the farm
+
+Sunny Farm and Harvest Road share a winter barn with a wreath, garlands, glowing lights, a decorated fir, snowmen and wrapped gifts. The pilot wears a Santa hat on every map. Gifts are scenery. The gold ring on Sunny Farm is still the three-second pickup.
+
+The holiday scenery lives in **christmas.mjs**. Lights and trees are batched with the static farm. The falling snow and shimmering lights respect reduced-motion preferences. The snow on the farm is cosmetic. Slippery braking remains exclusive to Frost Peak.
 
 ## Evasive flying
 
@@ -50,7 +56,7 @@ Boost lasts 0.8 seconds and recharges five seconds after activation. The ring sh
 
 ## Flying
 
-Move with WASD, arrow keys or a drag on the playfield. Release to brake. Keep a cow inside the glowing ring until it lifts off. The yellow arrow points toward the nearest cow when the herd is far away. Hitting a patrol drone or windmill tower costs time or ends the final raid and knocks the ship back. Press Escape or tap Pause to take a break.
+Move with WASD, arrow keys or a drag on the playfield. Release to brake. Keep a cow inside the glowing ring until it lifts off. The yellow arrow points toward the nearest cow when the herd is far away. Hitting a patrol drone or marked obstacle costs time or ends the final raid and knocks the ship back. Press Escape or tap Pause to take a break.
 
 ## Development
 
@@ -62,23 +68,36 @@ Three.js is distributed under the MIT license. See THREE-LICENSE.txt.
 
 ## Campaign
 
+Each raid has its own terrain. Red rings mark collision boundaries. The gold ring in Sunny Farm grants a one-time three-second bonus. On Harvest Road and in Ironworks, watch for moving vehicles. Pine Hollow has rolling fog. Dust Basin has eastward gusts. Brake early on Frost Peak and compensate for changing crosswinds in Beacon Bay.
+
+Radar Ridge searchlights drain boost. Night Watch lights improve visibility instead. In Area 51, the mothership locks a red target on your current position. Leave the circle within 1.65 seconds. The strike repeats every 5.5 seconds. The mothership is an environmental hazard and cannot be shot down.
+
+Run `npm test` after `npm ci` to verify enemy and environment rules. Edit `worlds.mjs` to adjust the maps. Survival offers all ten environments regardless of campaign progress. Use the arrows or the map dropdown to preview a location before starting or after a run. The first map is labeled Christmas Farm. A retry keeps the same map, and the last choice is saved in the current browser. Weather, vehicles, searchlights and the Area 51 strike remain active. Hits including strikes cost four seconds. The gold time ring remains campaign-only. Each map has a separate best score from this update onward, while Stats retains your overall Survival best.
+
+
 | Level | Cows | Seconds | Patrols | Hit penalty |
 |---|---:|---:|---:|---|
-| First Flight | 6 | 48 | 0 | 2s |
-| Green Acres | 8 | 46 | 1 | 2s |
-| Barn Patrol | 9 | 44 | 2 | 2s |
-| Violet Valley | 11 | 43 | 2 | 2s |
-| Midnight Raid | 12 | 42 | 3 | 2s |
-| Crossfire | 12 | 40 | 4 | 3s |
-| Rush Hour | 13 | 40 | 4 | 3s |
-| Red Alert | 13 | 38 | 5 | 4s |
-| Blackout | 14 | 37 | 5 | 5s |
-| Zero Margin | 14 | 26 | 6 | Run ends |
+| Sunny Farm | 6 | 48 | 0 | 2s |
+| Harvest Road | 8 | 46 | 1 | 2s |
+| Pine Hollow | 9 | 44 | 2 | 2s |
+| Dust Basin | 11 | 43 | 2 | 2s |
+| Frost Peak | 12 | 42 | 3 | 2s |
+| Beacon Bay | 12 | 40 | 4 | 3s |
+| Radar Ridge | 13 | 40 | 4 | 3s |
+| Ironworks | 13 | 38 | 5 | 4s |
+| Night Watch | 14 | 37 | 5 | 5s |
+| Area 51 | 14 | 26 | 6 | Run ends |
 
 Win to unlock the next farm. The selector lets you retry unlocked levels. Progress is local to this browser and origin. Opening a new offline filename may start a fresh save.
 
-From level 6, the entire herd starts outside the beam. Levels 6 and 7 have crossing patrol lanes. In levels 8–10, drones start in random sectors around the farm and change speed and heading as they select new destinations. Retrying generates a fresh patrol layout. Zero Margin requires a perfect run. Start moving while a cow is lifting to save time.
+From level 6, the entire herd starts outside the beam. Levels 6 and 7 have crossing patrol lanes. In levels 8–10, drones start in random sectors around the farm and change speed and heading as they select new destinations. Retrying generates a fresh patrol layout. Area 51 requires a perfect run. Start moving while a cow is lifting to save time.
 
 ## Browser regression test
 
 Run `node smoke.cjs` and open test.html in a fresh browser profile. Run `testCampaign()` in the developer console. Expect the string "10". This writes a completed campaign to the test profile. The test samples twelve starts per level, checks cow clearance and patrol variation, and verifies collisions including instant failure on level 10. It isolates progression by disabling drones during scripted captures. It also checks combos, wave progression, respawns, collision resets, Survival scoring and retries. Keep test.html out of the published build.
+
+## Rendering performance
+
+The renderer batches animated parts by geometry and skips offscreen farm tiles. Small bulbs and distant scenery use simpler meshes. Snow uses 260 particles. The drawing buffer has a pixel budget and steps down under sustained load, while the interface remains at native resolution. Reload to reset the automatic resolution scale. Simulation updates are split into short steps and discard time beyond 100 ms in a single stalled frame to limit sudden jumps. On very slow devices this can slow the game clock.
+
+Run `npm test` after installing dependencies to check enemy logic, environment rules and visibility when the camera moves.

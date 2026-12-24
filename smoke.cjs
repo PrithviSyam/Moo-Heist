@@ -10,6 +10,7 @@ window.testCampaign=()=>{
    choose(i);
    const closest=Math.min(...cows.map(c=>c.root.position.length()));
    check(i<5?closest<1:closest>4);
+   check(cows.every(c=>mills.every(m=>Math.hypot(c.root.position.x-m.x,c.root.position.z-m.z)>3.1)));
    const active=patrols.slice(0,stage.drones);
    if(i>=7)check(active.every(d=>d.position.length()>=10.99));
    const snapshot=()=>active.map(d=>[d.position.x,d.position.z,d.userData.speed]);
@@ -22,7 +23,16 @@ window.testCampaign=()=>{
   }
   check(new Set(attempts).size===(i<7?1:12));
  }
- choose(0);
+ choose(7,true);
+ for(let i=0;i<10;i++){
+  selectMap(i);
+  check(survivalMap===i&&picker.selectedIndex===i&&!$('mapPicker').hidden);
+  check(stage.drones===2&&time===30&&cleared===0);
+  check(cows.every(c=>mills.every(m=>Math.hypot(c.root.position.x-m.x,c.root.position.z-m.z)>3.1)));
+ }
+ $('nextMap').click();check(survivalMap===0);
+ $('prevMap').click();check(survivalMap===9);
+ choose(0);check($('mapPicker').hidden);
  play();check(countdown===3);advanceCount(3);time=.01;update(.02);check(mode==='end'&&cleared===0);
  $('go').click();advanceCount(3);
  for(let i=0;i<10;i++){
@@ -63,7 +73,7 @@ window.testCampaign=()=>{
  cows[0].root.visible=false;update(.01);check(cows[0].root.visible);
  stop('paused');play();check(points===11500&&mode==='play');
  time=.01;update(.02);
- check(stats.high.survival===11500&&stats.runs===1&&cleared===10);
+ check(stats.high[boardKey()]===11500&&stats.high.survival===11500&&stats.runs===1&&cleared===10);
  $('go').click();check(points===0&&score===0&&wave===1);
  return localStorage.getItem(saveKey)
 };`;

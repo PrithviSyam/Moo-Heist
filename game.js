@@ -1,14 +1,17 @@
+import {batchActors,batchFarm,resolution} from './rendering.mjs';
+import {decorate,snow} from './christmas.mjs';
+import {maps,towers,landscapes} from './worlds.mjs';
 import {brain,think,steer,disengage} from './enemies.mjs';
 import {stats,save,earned,openStats} from './competition.js';
 import {audioStart,cue,mix} from './sound.js';
 import * as T from 'three';
 const $=id=>document.getElementById(id), scene=new T.Scene(), camera=new T.PerspectiveCamera(49,1,.1,150);
 const renderer=new T.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+const quality=resolution(renderer);
 document.body.append(renderer.domElement);
 function resize(){
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
+ camera.aspect=document.documentElement.clientWidth/document.documentElement.clientHeight;camera.updateProjectionMatrix();
+ quality.resize();
 }
 onresize=resize;resize();
 scene.background=new T.Color(0xffbb99);
@@ -19,23 +22,27 @@ sun.position.set(-7,10,4);scene.add(sun);
 const group=(parent=scene,x=0,y=0,z=0)=>{
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g;
 };
-const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,20,14),cone=new T.CylinderGeometry(.5,1,1,16);
+const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,12,8),smallBall=new T.SphereGeometry(1,6,4),smoothBall=new T.SphereGeometry(1,24,14),cone=new T.CylinderGeometry(.5,1,1,16);
 const mats=new Map();
 function shape(parent,geo,color,x,y,z,w,h,d,alpha=1){
  const key=color+'-'+alpha;
- if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,flatShading:true,transparent:alpha<1,opacity:alpha,depthWrite:alpha===1}));
+ if(!mats.has(key))mats.set(key,new T.MeshLambertMaterial({color,flatShading:true,transparent:alpha<1,opacity:alpha,depthWrite:alpha===1}));
  const obj=new T.Mesh(geo,mats.get(key));obj.position.set(x,y,z);obj.scale.set(w,h,d);parent.add(obj);return obj;
 }
-const box=(p,...a)=>shape(p,cube,...a), ball=(p,...a)=>shape(p,sphere,...a);
+const box=(p,...a)=>shape(p,cube,...a), ball=(p,...a)=>shape(p,a[4]<.35||p===field?smallBall:a[4]>1.4?smoothBall:sphere,...a);
 const white=0xfff6dd,ink=0x292037,pink=0xff8295,red=0xe54339,blue=0x44426a,mint=0x43ffd7;
-const shadow=(p,x,z,r)=>ball(p,0x392035,x,.025,z,r,.02,r*.78,.24);
+const disc=new T.CircleGeometry(1,16);
+function shadow(p,x,z,r){
+ const mesh=shape(p,disc,0x392035,x,.025,z,r,r*.78,1,.24);
+ mesh.rotation.x=-Math.PI/2;
+}
 let seed=547;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const field=group();
-box(field,0x87be51,0,-.2,0,150,.4,150);
+box(field,0xc9e0ed,0,-.2,0,150,.4,150);
 for(let i=0;i<80;i++){
  const a=i*2.4,r=34+rand()*17;
- ball(field,[0x669658,0x548779,0x837199][i%3],Math.cos(a)*r,-2,Math.sin(a)*r,8,5+rand()*10,9);
+ ball(field,[0x91a7c9,0xacbdd9,0x8996b6][i%3],Math.cos(a)*r,-2,Math.sin(a)*r,8,5+rand()*10,9);
 }
 for(let i=0;i<105;i++){
  const x=rand()*58-29,z=rand()*58-29;
@@ -46,37 +53,27 @@ for(let i=0;i<105;i++){
 }
 for(let i=0;i<380;i++){
  const x=rand()*36-18,z=rand()*36-18;
- box(field,i%3?0xb4d953:0x679d41,x,.04,z,.18,.08,.09);
- if(i%7===0)ball(field,i%2?white:0xffc525,x,.14,z,.12,.12,.12);
+ box(field,i%3?0xffffff:0xaabed8,x,.04,z,.18,.08,.09);
+ if(i%7===0)ball(field,i%2?white:0xb7d5ec,x,.14,z,.12,.12,.12);
 }
 for(let side=0;side<4;side++){
  const fence=group(field);fence.rotation.y=side*Math.PI/2;
  box(fence,0xffcb84,0,.58,17.8,36,.17,.14);
  for(let i=-18;i<=18;i+=2)box(fence,0xb8744f,i,.48,17.8,.24,1,.24);
 }
-const barn=group(field,-9,0,-19);
+const barn=group(field,-8.8,0,-22.5);barn.scale.setScalar(1.42);
 box(barn,red,0,2,0,7,4,5);
 box(barn,0xbf3932,0,3.95,0,4.8,4.8,4.95).rotation.z=Math.PI/4;
 for(const s of [-1,1]){
- box(barn,blue,s*1.9,4.9,0,5.5,.28,5.8).rotation.z=-s*.76;
+ box(barn,blue,s*1.9,5.4,0,5.5,.28,5.8).rotation.z=-s*Math.PI/4;
  box(barn,white,s*1.52,1.6,2.57,.23,3.2,.17);
  box(barn,white,0,1.5,2.75,.15,4,.13).rotation.z=s*.8;
 }
 box(barn,0x932f42,0,1.5,2.54,2.9,3,.1);
 box(barn,white,0,3.1,2.6,3.3,.2,.2);
+const twinkle=decorate({field,barn,group,box,ball,shape}),snowfall=snow(scene);
 // Batch repeated scenery into instanced draw calls.
-field.updateMatrixWorld(true);
-const batches=new Map();
-field.traverse(o=>{
- if(!o.isMesh)return;
- const key=o.geometry.id+'-'+o.material.id;
- if(!batches.has(key))batches.set(key,[]);
- batches.get(key).push(o);
-});
-for(const objects of batches.values()){
- const first=objects[0],batch=new T.InstancedMesh(first.geometry,first.material,objects.length);
- objects.forEach((o,i)=>batch.setMatrixAt(i,o.matrixWorld));scene.add(batch);
-}
+const farm=group(),syncFarm=batchFarm(field,farm);
 scene.remove(field);
 const mills=[];
 for(const [x,z] of [[6,-6],[-8,-4],[-5,9],[10,8]]){
@@ -90,16 +87,20 @@ for(const [x,z] of [[6,-6],[-8,-4],[-5,9],[10,8]]){
   box(arm,white,.2,1.95,.02,.48,1.8,.09);
   box(arm,red,.2,2.7,.03,.5,.28,.12);
  }
- ball(rotor,0xffba35,0,0,.13,.33,.33,.3);mills.push({x,z,rotor});
+ ball(rotor,0xffba35,0,0,.13,.33,.33,.3);mills.push({x,z,rotor,model:m});
 }
 const ship=group(),saucer=group(ship,0,3.6);
 shadow(ship,0,0,1.42);
 ball(saucer,blue,0,0,0,1.67,.47,1.67);
-ball(saucer,0x9871ff,0,.14,0,1.55,.43,1.55);
+ball(saucer,0xc21a3c,0,.14,0,1.55,.43,1.55);
 ball(saucer,0x84f8ff,0,.58,0,.9,.92,.9,.32);
 ball(saucer,0x74f866,0,.78,.1,.57,.55,.53);
 for(let s of [-1,1])ball(saucer,ink,s*.23,.86,.56,.105,.17,.09);
 for(let i=0;i<12;i++)ball(saucer,i%2?mint:0xffda3e,1.52*Math.cos(i*Math.PI/6),0,1.52*Math.sin(i*Math.PI/6),.135,.105,.135);
+const cap=group(saucer,0,1.45,0);
+ball(cap,white,0,0,0,.7,.17,.7);
+shape(cap,new T.ConeGeometry(.63,.94,14),red,.12,.43,0,1,1,1).rotation.z=-.31;
+ball(cap,white,.33,.89,0,.2,.2,.2);
 const beam=shape(ship,cone,mint,0,1.7,0,1.5,3.4,1.5,.22);
 shape(ship,new T.TorusGeometry(1.45,.055,6,48),mint,0,.08,0,1,1,1).rotation.x=Math.PI/2;
 const cows=[];
@@ -129,11 +130,17 @@ const recharge=5,duration=.8;
 function buzz(ms){
  if(touch && navigator.vibrate) navigator.vibrate(ms);
 }
+function textIfChanged(el,value){
+ if(el.textContent!==value)el.textContent=value;
+}
+let lastBoost=-1;
 function paintBoost(){
+ if(lastBoost===cooldown)return;
+ lastBoost=cooldown;
  const active=cooldown>recharge-duration;
  boost.classList.toggle('active',active);
  boost.style.setProperty('--fill',(active?100:(1-cooldown/recharge)*100)+'%');
- $('charge').textContent=active?'GO!':cooldown>0?Math.ceil(cooldown)+'s':'BOOST';
+ textIfChanged($('charge'),active?'GO!':cooldown>0?Math.ceil(cooldown)+'s':'BOOST');
 }
 function sprint(){
  if(mode!=='play'||stun>0||cooldown>0)return;
@@ -163,16 +170,16 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('resize',releaseStick);
 const stages=[
  // Name, herd target, seconds, sky, speed, patrol count, hit cost
- ['First Flight',6,48,0xffbb99,1,0,2],
- ['Green Acres',8,46,0x8fdcfe,1.08,1,2],
- ['Barn Patrol',9,44,0xff997a,1.15,2,2],
- ['Violet Valley',11,43,0xb496f3,1.22,2,2],
- ['Midnight Raid',12,42,0x393767,1.3,3,2],
- ['Crossfire',12,40,0xee7892,1.36,4,3],
- ['Rush Hour',13,40,0x56b7b3,1.42,4,3],
- ['Red Alert',13,38,0xe9684a,1.48,5,4],
- ['Blackout',14,37,0x262651,1.54,5,5],
- ['Zero Margin',14,26,0x941841,1.6,6,Infinity]
+ ['Sunny Farm',6,48,0xffbb99,1,0,2],
+ ['Harvest Road',8,46,0x8fdcfe,1.08,1,2],
+ ['Pine Hollow',9,44,0xff997a,1.15,2,2],
+ ['Dust Basin',11,43,0xb496f3,1.22,2,2],
+ ['Frost Peak',12,42,0x393767,1.3,3,2],
+ ['Beacon Bay',12,40,0xee7892,1.36,4,3],
+ ['Radar Ridge',13,40,0x56b7b3,1.42,4,3],
+ ['Ironworks',13,38,0xe9684a,1.48,5,4],
+ ['Night Watch',14,37,0x262651,1.54,5,5],
+ ['Area 51',14,26,0x941841,1.6,6,Infinity]
 ].map(([name,goal,seconds,sky,speed,drones,cost])=>({name,goal,seconds,sky,speed,drones,cost}));
 const lanes=[-8,6,-2,-11,4,12];
 // Late patrols take independent legs across the field. Ease into each new heading.
@@ -259,16 +266,13 @@ function directTeam(dt){
  }
  const tag=$('danger');
  tag.hidden=!alerts.length;
- if(alerts.length)tag.textContent=alerts.length===2?'Two drones closing in':alerts[0];
+ if(alerts.length)textIfChanged(tag,alerts.length===2?'Two drones closing in':alerts[0]);
 }
+const syncActors=batchActors(scene,[ship,...cows.map(c=>c.root),...mills.map(m=>m.model),...patrols]);
 const saveKey='moo-heist-campaign-v1';
 let cleared=0,level=0,stage,elapsed=0;
 try{cleared=Number(localStorage.getItem(saveKey))||0}catch{}
 if(!Number.isInteger(cleared)||cleared<0||cleared>stages.length)cleared=0;
-function hazards(){
- if(level>=3)return ['Hunter · Break away when its beacon turns yellow','Purple interceptors aim ahead · Change direction','Teal guardians defend nearby cows','Drones can flank you in pairs','Random routes · Watch for paired pursuits','Five drones · Hits cost 5s','Six drones · One hit ends the run'][level-3];
- return stage.drones+' patrol'+(stage.drones===1?'':'s')+(level>=7?' on random routes':stage.drones>3?' on crossing routes':'')+' · '+(stage.cost===Infinity?'One hit ends the run':'Hits cost '+stage.cost+'s');
-}
 // Reuse meshes so repeated captures and boosts never grow the scene.
 const flecks=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),128);
 flecks.frustumCulled=false;flecks.count=0;scene.add(flecks);
@@ -335,7 +339,25 @@ function advanceCount(dt){
 
 let survival=false,points=0,combo=0,chainTime=0,wave=1,previousLevel=0;
 let before=[],noticeTime=0;
-const boardKey=()=>survival?'survival':String(level+1);
+const selectionKey='moo-survival-map-v1';
+let survivalMap=0;
+try{
+ const saved=Number(localStorage.getItem(selectionKey));
+ if(Number.isInteger(saved)&&saved>=0&&saved<maps.length)survivalMap=saved;
+}catch{}
+const mapLabel=i=>i===0?'Christmas Farm':maps[i][0];
+const boardKey=()=>survival?'map-'+survivalMap:String(level+1);
+const picker=$('mapSelect');
+maps.forEach((_,i)=>picker.add(new Option((i+1)+' / '+maps.length+' · '+mapLabel(i),String(i))));
+function selectMap(i){
+ if(!survival||!['intro','end'].includes(mode))return;
+ survivalMap=(i+maps.length)%maps.length;
+ try{localStorage.setItem(selectionKey,String(survivalMap))}catch{}
+ choose(7,true);
+}
+picker.onchange=()=>selectMap(picker.selectedIndex);
+$('prevMap').onclick=()=>selectMap(survivalMap-1);
+$('nextMap').onclick=()=>selectMap(survivalMap+1);
 function announce(text){
  $('notice').textContent=text;noticeTime=2.2;$('notice').hidden=false;
 }
@@ -344,8 +366,15 @@ function track(){
  if(newly.length){announce('★ '+newly.join(' · '));before=earned()}
  save();
 }
+let shownPoints=-1,shownCombo=-1;
+const formatPoints=new Intl.NumberFormat('en-US');
 function pointDisplay(){
- $('points').textContent=points.toLocaleString('en-US')+' pts'+(combo?'  ·  ×'+combo:'');
+ if(shownPoints===points&&shownCombo===combo){
+  if(combo)$('chain').style.transform='scaleX('+chainTime/4+')';
+  return;
+ }
+ shownPoints=points;shownCombo=combo;
+ $('points').textContent=formatPoints.format(points)+' pts'+(combo?'  ·  ×'+combo:'');
  $('chain').style.transform='scaleX('+chainTime/4+')';
 }
 function addCapture(){
@@ -381,6 +410,7 @@ function replenish(c){
 function settle(win){
  const id=boardKey(),prior=stats.high[id]||0;
  if(survival){
+  stats.high.survival=Math.max(stats.high.survival||0,points);
   stats.runs++;stats.longest=Math.max(stats.longest,elapsed);
  }else if(win){
   stats.wins++;if(!hits)stats.clean++;
@@ -394,6 +424,7 @@ function settle(win){
 $('profile').onclick=openStats;
 $('switchMode').onclick=()=>choose(survival?previousLevel:7,!survival);
 
+const worldMap=landscapes({scene,group,box,ball,shape,cone,reduced});
 let bearing=null;
 function choose(i,endless=false){
  survival=endless;
@@ -401,37 +432,59 @@ function choose(i,endless=false){
  points=combo=chainTime=noticeTime=0;wave=1;before=earned();pointDisplay();
  $('notice').hidden=true;$('danger').hidden=true;
  $('levels').hidden=survival;
+ $('mapPicker').hidden=!survival;picker.selectedIndex=survivalMap;
  $('switchMode').textContent=survival?'Campaign':'Endless Survival';
- $('result').textContent='Best score · '+(stats.high[survival?'survival':i+1]||0);
+ $('result').textContent=survival?'Map best · '+(stats.high[boardKey()]||0):'Best score · '+(stats.high[i+1]||0);
  bearing=null;$('target').style.opacity='0';
  level=i;stage=survival?{name:'Survival',seconds:30,goal:Infinity,speed:1.1,sky:0x78cadb,drones:2,cost:4}:stages[i];mode='intro';
  hits=shake=countdown=0;record();
  for(const f of sparks)f.life=0;
  flecks.count=0;$('meter').hidden=true;$('score').classList.remove('urgent');
- $('score').textContent='LV '+(i+1)+' · 0 / '+stage.goal+' · '+stage.seconds+'s';
- scene.background.set(stage.sky);scene.fog.color.set(stage.sky);
- sun.intensity=[2.1,2.3,1.9,1.45,.95,1.8,2.2,1.65,.92,1.25][i];
+ textIfChanged($('score'),'LV '+(i+1)+' · 0 / '+stage.goal+' · '+stage.seconds+'s');
+ const map=survival?survivalMap:i;
+ farm.visible=map<2;
+ towers(map).forEach(([x,z],j)=>{
+  const m=mills[j];m.x=x;m.z=z;m.model.position.set(x,0,z);m.model.visible=map<2;
+ });
+ worldMap.enter(map,survival);$('weather').hidden=true;
+ const sky=map<2?0x7497c4:maps[map][3];scene.background.set(sky);scene.fog.color.set(sky);
+ sun.intensity=[2.1,2.3,1.9,1.45,.95,1.8,2.2,1.65,.92,1.25][map];
  ship.position.set(0,0,0);saucer.rotation.set(0,0,0);
  beam.material.opacity=.22;
  cooldown=0;paintBoost();elapsed=0;time=stage.seconds;score=vx=vz=stun=0;
  patrols.forEach((d,j)=>{d.visible=j<stage.drones;launchDrone(d,j)});
+ const placed=[];
  for(const c of cows){
   c.root.visible=true;c.root.position.set(c.x,0,c.z);
   if(i>=5&&c===cows[0]){
    const [x,z]=[[7,4],[-7,2],[5,-11],[-5,-12],[12,12]][i-5];
    c.root.position.set(x,0,z);
-  }c.lift=0;c.body.rotation.z=0;
+  }
+  if(survival||i>0){
+   const q=c.root.position;
+   const safe=(x,z)=>Math.abs(x)<16.5&&Math.abs(z)<16.5&&
+    (i<5||Math.hypot(x,z)>4.1)&&mills.every(m=>Math.hypot(x-m.x,z-m.z)>3.15)&&
+    placed.every(o=>Math.hypot(x-o.x,z-o.z)>2);
+   if(!safe(q.x,q.z)){
+    for(let n=1;n<400;n++){
+     const x=q.x+.55*Math.sqrt(n)*Math.cos(n*2.4),z=q.z+.55*Math.sqrt(n)*Math.sin(n*2.4);
+     if(safe(x,z)){q.set(x,0,z);break}
+    }
+   }
+   placed.push(q);
+  }
+  c.lift=0;c.body.rotation.z=0;
   c.angle=c.x*.9;c.body.rotation.y=0;c.body.position.y=0;c.body.scale.setScalar(1);
  }
  $('title').innerHTML='MOO <span>HEIST</span>';
- $('info').textContent=(i+1)+' · '+stage.name+'  —  '+stage.goal+' cows in '+stage.seconds+'s';
- $('tips').textContent=i===0?(touch?'Drag the stick · Tap BOOST · Hover over cows':'Arrow keys or WASD · Space to boost · Hover over cows'):hazards();
+ $('info').textContent=(i+1)+' · '+maps[i][0]+'  —  '+stage.goal+' cows in '+stage.seconds+'s';
+ $('tips').textContent=i===0?(touch?'Drag the stick · Tap BOOST · Hover over cows':'Arrow keys or WASD · Space to boost · Hover over cows'):maps[i][1];
  $('go').textContent='START LEVEL '+(i+1);
  if(survival){
   $('record').textContent='Longest flight · '+stats.longest.toFixed(1)+'s';
-  $('score').textContent='Wave 1 · 0 cows · 30s';
-  $('info').textContent='Endless Survival · Start with 30s';
-  $('tips').textContent='Catches add time · Hits cost 4s · Next wave every 5 cows';
+  textIfChanged($('score'),'Wave 1 · 0 cows · 30s');
+  $('info').textContent='Survival · 30s · Hits cost 4s';
+  $('tips').textContent=map===0?'Catches add time · Next wave every 5 cows':map===9?'Dodge the red strike zone · A hit costs 4s':maps[map][1];
   $('go').textContent='START SURVIVAL';
  }
  $('go').onclick=play;
@@ -442,7 +495,7 @@ function showLevels(){
  stages.forEach((item,i)=>{
   const b=document.createElement('button');
   b.disabled=i>cleared;b.textContent=(i<cleared?'✓':'')+(i+1);
-  b.title=item.name+(b.disabled?' (locked)':'');
+  b.title=maps[i][0]+(b.disabled?' (locked)':'');
   b.setAttribute('aria-pressed',i===level);
   b.onclick=()=>choose(i);$('levels').append(b);
  });
@@ -461,8 +514,9 @@ function stop(state){
   cue(win?'win':'loss');if(!survival)record(win);settle(win);
  }else $('result').textContent=points+' pts · Best '+(stats.high[boardKey()]||0);
  if(survival){
+  $('mapPicker').hidden=paused;
   $('title').textContent=paused?'PAUSED':'TIME’S UP';
-  $('info').textContent='Wave '+wave+' · '+score+' cows · '+elapsed.toFixed(1)+'s flown';
+  $('info').textContent=mapLabel(survivalMap)+' · Wave '+wave+' · '+score+' cows · '+elapsed.toFixed(1)+'s flown';
   $('record').textContent='Longest flight · '+stats.longest.toFixed(1)+'s';
   $('tips').textContent=paused?'Switching modes ends this run':'Catch another cow within 4s to build your combo';
   $('go').textContent=paused?'RESUME':'TRY AGAIN';
@@ -475,8 +529,8 @@ function stop(state){
  }
  showLevels();
  $('title').textContent=paused?'PAUSED':win?(final?'HERD LEGEND!':'LEVEL CLEAR'):stage.cost===Infinity&&stun?'HIT!':'TIME’S UP';
- $('info').textContent=stage.name+' · '+score+' / '+stage.goal+' cows · '+Math.ceil(time)+'s left';
- $('tips').textContent=paused?'Choosing a level restarts the round':win?(final?'All ten farms cleared. Replay any level.':'Up next · '+stages[level+1].name+' · '+stages[level+1].goal+' cows in '+stages[level+1].seconds+'s · '+(stages[level+1].cost===Infinity?'One hit ends the run':'Hits cost '+stages[level+1].cost+'s')):'Follow the yellow arrow and brake over a cow.';
+ $('info').textContent=maps[level][0]+' · '+score+' / '+stage.goal+' cows · '+Math.ceil(time)+'s left';
+ $('tips').textContent=paused?'Choosing a level restarts the round':win?(final?'All ten farms cleared. Replay any level.':'Next · '+maps[level+1][0]+' · '+maps[level+1][1]):'Follow the yellow arrow and brake over a cow.';
  $('go').textContent=paused?'RESUME':win&&!final?'NEXT LEVEL':win?'REPLAY FINAL':'TRY AGAIN';
  $('go').onclick=paused?play:()=>{choose(win&&!final?level+1:level);play()};
 }
@@ -502,7 +556,7 @@ for(const surface of [pad,canvas]){
  function steer(e){
   if(!drag||drag.id!==e.pointerId)return;
   const x=e.clientX-drag.x,y=e.clientY-drag.y;
-  const radius=pad.clientWidth*.29||48;
+  const radius=drag.radius;
   const length=Math.hypot(x,y),scale=Math.max(radius,length);
   dx=x/scale;dz=y/scale;
   knob.style.transform='translate('+dx*radius+'px,'+dz*radius+'px)';
@@ -513,7 +567,7 @@ for(const surface of [pad,canvas]){
   if(e.pointerType==='touch')document.body.classList.add('touch');
   surface.setPointerCapture(e.pointerId);
   const rect=pad.getBoundingClientRect();
-  drag={id:e.pointerId,x:surface===pad?rect.left+rect.width/2:e.clientX,
+  drag={id:e.pointerId,radius:rect.width*.29||48,x:surface===pad?rect.left+rect.width/2:e.clientX,
    y:surface===pad?rect.top+rect.height/2:e.clientY};
   steer(e);
  };
@@ -523,7 +577,7 @@ for(const surface of [pad,canvas]){
  };
 }
 const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
-function update(dt){
+function update(dt,paint=true){
  chainTime=Math.max(0,chainTime-dt);
  if(!chainTime)combo=0;
  if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').hidden=true}
@@ -534,8 +588,21 @@ function update(dt){
  if(cooldown>0)cooldown=Math.max(0,cooldown-dt);
  const speed=(cooldown>recharge-duration?15:9)/Math.max(1,Math.hypot(x,z));
  const p=ship.position;
+ const env=worldMap.tick(elapsed,p);
+ if(!survival&&env.bonus){time+=env.bonus;announce('Gold ring · +3s')}
+ if(env.drain)cooldown=Math.max(cooldown,2);
+ const label=env.warning?'STRIKE · Leave the red circle':env.drain?'Radar · Boost offline':Math.abs(env.wind)>1?(env.wind>0?'Wind →':'← Wind'):'';
+ $('weather').hidden=!label;textIfChanged($('weather'),label);
+ if(env.strike){
+  hit();buzz(85);stun=.45;time=Math.max(0,time-stage.cost);
+  if(time<=0){stop('end');return}
+ }
+ if(stun<=0&&env.obstacle){
+  const a=p.x-env.obstacle.x,b=p.z-env.obstacle.z,d=Math.hypot(a,b)||1;
+  hit();buzz(85);stun=.55;vx=8*a/d;vz=8*b/d;time=Math.max(0,time-stage.cost);
+ }
  if(stun<=0){
-  vx+=(speed*x-vx)*(1-Math.exp(-11*dt));vz+=(speed*z-vz)*(1-Math.exp(-11*dt));
+  vx+=(speed*x+env.wind-vx)*(1-Math.exp(-env.grip*dt));vz+=(speed*z-vz)*(1-Math.exp(-env.grip*dt));
  }
  p.x=clamp(p.x+vx*dt);p.z=clamp(p.z+vz*dt);
  for(const m of mills){
@@ -585,8 +652,9 @@ function update(dt){
   c.body.scale.setScalar(1-c.lift*.72);
   c.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*9)*(i===0||i===3?1:-1)*.4);
  }
+ if(!paint&&score<stage.goal&&time>0)return;
  beam.material.opacity=distance<1.55?.5:.22;
- $('score').textContent=survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stage.cost===Infinity?' · NO HITS':stun?'  −'+stage.cost+'s':'');
+ textIfChanged($('score'),survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stage.cost===Infinity?' · NO HITS':stun?'  −'+stage.cost+'s':''));
  const arrow=$('target');
  if(nearest&&distance>2.6){
   const aim=Math.atan2((nearest.z-p.z)*.78,nearest.x-p.x);
@@ -604,11 +672,13 @@ function update(dt){
 }
 let last=performance.now();
 function frame(now){
- const dt=Math.max(0,Math.min(.2,(now-last)/1000));last=now;
+ quality.sample(now,mode==='play');
+ const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
  if(mode==='count')advanceCount(dt);
  else if(mode==='play'){
   if(elapsed>.23)$('count').hidden=true;
-  for(let left=dt;left>0&&mode==='play';left-=1/60)update(Math.min(left,1/60));
+  const steps=Math.ceil(dt*60);
+  for(let step=0;step<steps&&mode==='play';step++)update(dt/steps,step===steps-1);
   paintBoost();animateFX(dt);pointDisplay();
   $('score').classList.toggle('urgent',time<=10);
   mix(mode==='play',Math.hypot(vx,vz),time<=10);
@@ -619,8 +689,8 @@ function frame(now){
  }
  const p=ship.position;
  if(mode==='intro'){
-  camera.position.set(2.4,5.7,camera.aspect<.85?13:10);
-  camera.lookAt(0,2.35,0);
+  camera.position.set(farm.visible?0:2.4,5.7,camera.aspect<.85?17:13.5);
+  camera.lookAt(0,farm.visible?3.5:2.35,0);
  }else{
   const zoom=Math.min(1.6,Math.max(1,.85/camera.aspect));camera.position.set(p.x,13*zoom,p.z+10*zoom);camera.lookAt(p.x,.5,p.z);
  }
@@ -629,6 +699,7 @@ function frame(now){
   camera.position.y+=shake*.24*Math.sin(now*.13);
   shake=Math.max(0,shake-dt);
  }
- renderer.render(scene,camera);requestAnimationFrame(frame);
+ snowfall(farm.visible&&!reduced,t);if(farm.visible&&!reduced)twinkle(t);
+ syncActors(camera);syncFarm(camera);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
