@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist v1.4 Christmas</title>
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist v1.5 Garage</title>
 <style>
 body{margin:0;overflow:hidden;background:#ffbb92;color:#fff8db;text-align:center;font:bold 17px system-ui;touch-action:none;user-select:none}
 canvas{display:block}main{z-index:1;position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 4px #39173688}
@@ -111,16 +111,65 @@ h1 span{color:#ffd668}
 #mapSelect{padding:0 10px;max-width:65vw}
 #mapPicker button:hover{background:#a62135}
 @media(max-height:480px){#mapPicker button,#mapSelect{height:32px;font-size:13px}#mapPicker button{font-size:20px}}
+
+#garageBtn{background:#132e32;color:#ffda62;font-weight:800;font-size:13px;box-shadow:0 2px #07171b;padding:9px 14px;position:fixed;top:max(9px,env(safe-area-inset-top));left:var(--left);margin:0}
+#garage{pointer-events:auto;touch-action:pan-y;box-sizing:border-box;width:min(460px,94vw);max-height:92dvh;overflow-y:auto;border-radius:25px;background:linear-gradient(145deg,#163a40,#131e31);color:#fff6db;border:1px solid #76b8a1;padding:17px;text-align:left}
+#garage::backdrop{background:#091127aa}
+#garage header,#garage nav,#catalog>div{display:flex;align-items:center;gap:10px}
+#garage header{justify-content:space-between;position:sticky;top:-17px;z-index:2;background:#15323b;padding:10px 0}
+#garage header b{font-size:21px}
+#garage button{font-size:13px;margin:0;box-shadow:none;padding:10px 12px}
+#garage nav button{flex:1}
+#garage [aria-pressed=false],#garage button:disabled{background:#304653;color:#cbdbdd}
+#garage label{display:block;margin:12px 0;font-size:14px}
+#garage small{display:block;font:13px/1.45 system-ui;color:#c4dbd9}
+#catalog>div{padding:11px 0;border-bottom:1px solid #ffffff21}
+#catalog button{margin-left:auto;white-space:nowrap}
+#catalog i{width:42px;height:20px;border-radius:50%;background:var(--c0);box-shadow:0 4px var(--c1),inset 0 -3px var(--c2)}
+#garage footer{margin-top:12px}
+#loot{color:#fff3ac}#loadout{color:#ffde8b}
+@media(max-width:630px){
+ #garageBtn{top:52px;left:50%;transform:translateX(-50%);font-size:12px;padding:6px 12px;white-space:nowrap}
+ h1{margin-top:96px}
+ #garage{padding:12px}#garage header{top:-12px}#catalog b{font-size:14px}
+}
+@media(max-height:550px){
+ #garageBtn{top:4px;left:var(--left);transform:none;padding:6px;font-size:11px}
+ h1{margin-top:39px}
+}
+#crate{margin:12px 0;text-align:center;border-radius:16px;padding:14px 4px;background:radial-gradient(ellipse at top,#583d82,#101933 85%);border:1px solid #bda1ff80}
+#crate strong{letter-spacing:2px;text-transform:uppercase;color:#e5dafe;font-size:12px}
+#prize{margin:10px auto;color:#ffdf71;font-size:17px}
+#garage nav button{padding:10px 4px;white-space:nowrap}
+#garage [hidden]{display:none}
+#need:not(:empty){margin-top:7px}
+#reel{position:relative;overflow:hidden;margin:10px 0;background:#080f1e;border-radius:9px;padding:5px 0}
+#reel:after{content:"";position:absolute;inset:0 auto 0 50%;width:2px;background:#ffe579;box-shadow:0 0 6px #ffc33f}
+#reel:before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);border:7px solid transparent;border-top-color:#ffe579;z-index:1}
+#strip{position:relative;left:50%;display:flex;width:max-content}
+#strip article{width:96px;margin:0 3px;box-sizing:border-box;border-bottom:3px solid var(--tier);background:linear-gradient(#142335, color-mix(in srgb,var(--tier) 36%,#0d1427));font:bold 12px system-ui;color:white;padding:6px 0;border-radius:5px}
+#strip svg{display:block;width:84px;margin:auto}
+#strip .winner{outline:2px solid var(--tier);outline-offset:-2px}
 </style>
 <main><div id="hud" hidden><div id="bar"><aside id="score"></aside><button id="pause">Pause</button></div>
-<div id="count" hidden></div><div id="meter" hidden><div id="fill"></div></div><div id="pointsBox"><b id="points"></b><div id="chain"></div></div><div id="weather" hidden></div><div id="danger" hidden></div><div id="notice" hidden></div><div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
+<div id="count" hidden></div><div id="meter" hidden><div id="fill"></div></div><div id="pointsBox"><b id="points"></b><span id="loot"></span><div id="chain"></div></div><div id="weather" hidden></div><div id="danger" hidden></div><div id="notice" hidden></div><div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
 <button id="boost" aria-label="Speed boost"><span><strong id="charge">BOOST</strong><small>SPACE</small></span></button><div id="target" aria-hidden="true"><svg viewBox="0 0 48 48">
 <circle cx="24" cy="24" r="22" fill="#32203e" fill-opacity=".83" stroke="#fff6ce" stroke-opacity=".6" stroke-width="1.5"/>
 <path d="M12 11 Q11 9 14 10 L39 22 Q42 24 39 26 L14 38 Q11 39 12 37 L18 24Z" fill="#ffdc39" stroke="#fff0a6" stroke-linejoin="round" stroke-width="1.6"/>
 </svg></div></div>
-<div id="menu"><div id="sound"><label><input type="checkbox" id="music" checked>Music</label><label><input type="checkbox" id="effects" checked>Sound FX</label></div><h1 id="title">MOO <span>HEIST</span></h1><section><div id="record"></div><div id="result"></div><div id="mapPicker" hidden>
+<div id="menu"><button id="garageBtn">Garage · <span id="bank"></span> coins</button><div id="sound"><span id="loadout"></span> <label><input type="checkbox" id="music" checked>Music</label><label><input type="checkbox" id="effects" checked>Sound FX</label></div><h1 id="title">MOO <span>HEIST</span></h1><section><div id="record"></div><div id="result"></div><div id="mapPicker" hidden>
 <button id="prevMap" aria-label="Previous environment">‹</button>
 <select id="mapSelect" aria-label="Survival environment"></select>
 <button id="nextMap" aria-label="Next environment">›</button>
-</div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="switchMode">Endless Survival</button><button id="go">START HEIST</button><button id="profile">Stats</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button><dialog id="stats"><h2>Flight log · <span id="tally"></span></h2><div id="totals"></div><div id="medals"></div><footer>Red hunters chase you. Purple interceptors cut ahead. Teal guardians defend cows. Yellow warns of pursuit, white means active chase.<br><br>100 points per cow. Catch again within 4 seconds to build up to 5×. Hits break the chain. Campaign wins earn 10 points per full second left and 250 for a clean run.</footer><form method="dialog"><button>Close</button></form></dialog></main>
+</div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="switchMode">Endless Survival</button><button id="go">START HEIST</button><button id="profile">Stats</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button><dialog id="stats"><h2>Flight log · <span id="tally"></span></h2><div id="totals"></div><div id="medals"></div><footer>Red hunters chase you. Purple interceptors cut ahead. Teal guardians defend cows. Yellow warns of pursuit, white means active chase.<br><br>100 points per cow. Catch again within 4 seconds to build up to 5×. Hits break the chain. Campaign wins earn 10 points per full second left and 250 for a clean run.</footer><form method="dialog"><button>Close</button></form></dialog><dialog id="garage" aria-label="Ship garage"><header><b>Garage</b><span id="funds"></span><form method="dialog"><button>Done</button></form></header>
+<nav><button id="partTab" aria-pressed="true">Upgrades</button><button id="paintTab" aria-pressed="false">Paint shop</button><button id="caseTab" aria-pressed="false">Cases</button></nav>
+<label><input id="classic" type="checkbox"> Classic mode · original ship stats</label>
+<small id="shopHint"></small><div id="crate" hidden>
+<strong>Cosmic Case</strong>
+<div id="reel" aria-hidden="true"><div id="strip"></div></div>
+<div id="prize" role="status"></div>
+<button id="wear" hidden>Equip</button>
+<button id="skipRoll" hidden>Skip reveal</button><button id="openCase"></button><small id="need"></small>
+</div><div id="catalog"></div>
+<footer><small>Win a raid for 14–40 coins. Clean run +5, over 10s left +3. Survival pays 8 per 5 cows. Each token adds 2 at your next win or wave. Classic and Upgraded have separate level and map records.</small><small id="storage" hidden>Browser storage unavailable. Purchases last only this session.</small></footer></dialog></main>
 <script>/*GAME*/</script></html>

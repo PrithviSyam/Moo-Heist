@@ -4,9 +4,9 @@
     "three": "^0.187.0"
   },
   "name": "moo-heist",
-  "version": "1.4.0",
+  "version": "1.5.4",
   "scripts": {
     "build": "node build.cjs",
-    "test": "node ai.test.mjs && node worlds.test.mjs && node rendering.test.mjs"
+    "test": "node ai.test.mjs && node worlds.test.mjs && node rendering.test.mjs && node garage.test.mjs"
   }
 }

@@ -1,3 +1,4 @@
+import {openCase,casePrice,drawSkin,caseStart,complete,walletKey,restore,buy,loadout,bonus,parts,paints} from './garage.mjs';
 import {batchActors,batchFarm,resolution} from './rendering.mjs';
 import {decorate,snow} from './christmas.mjs';
 import {maps,towers,landscapes} from './worlds.mjs';
@@ -91,18 +92,23 @@ for(const [x,z] of [[6,-6],[-8,-4],[-5,9],[10,8]]){
 }
 const ship=group(),saucer=group(ship,0,3.6);
 shadow(ship,0,0,1.42);
-ball(saucer,blue,0,0,0,1.67,.47,1.67);
-ball(saucer,0xc21a3c,0,.14,0,1.55,.43,1.55);
+const rim=ball(saucer,blue,0,0,0,1.67,.47,1.67);
+const hull=ball(saucer,0xc21a3c,0,.14,0,1.55,.43,1.55);
 ball(saucer,0x84f8ff,0,.58,0,.9,.92,.9,.32);
 ball(saucer,0x74f866,0,.78,.1,.57,.55,.53);
 for(let s of [-1,1])ball(saucer,ink,s*.23,.86,.56,.105,.17,.09);
-for(let i=0;i<12;i++)ball(saucer,i%2?mint:0xffda3e,1.52*Math.cos(i*Math.PI/6),0,1.52*Math.sin(i*Math.PI/6),.135,.105,.135);
+const lamps=[];
+for(let i=0;i<12;i++)lamps.push(ball(saucer,i%2?mint:0xffda3e,1.52*Math.cos(i*Math.PI/6),0,1.52*Math.sin(i*Math.PI/6),.135,.105,.135));
+for(const part of [rim,hull,...lamps])part.material=part.material.clone();
+const halo=new T.Mesh(new T.TorusGeometry(1.85,.045,6,56),new T.MeshBasicMaterial({color:0xffdf69}));
+halo.rotation.x=Math.PI/2;halo.visible=false;saucer.add(halo);
+const shield=ball(ship,0x49efed,0,3.9,0,2,2,2,.14);shield.visible=false;
 const cap=group(saucer,0,1.45,0);
 ball(cap,white,0,0,0,.7,.17,.7);
 shape(cap,new T.ConeGeometry(.63,.94,14),red,.12,.43,0,1,1,1).rotation.z=-.31;
 ball(cap,white,.33,.89,0,.2,.2,.2);
 const beam=shape(ship,cone,mint,0,1.7,0,1.5,3.4,1.5,.22);
-shape(ship,new T.TorusGeometry(1.45,.055,6,48),mint,0,.08,0,1,1,1).rotation.x=Math.PI/2;
+const ring=shape(ship,new T.TorusGeometry(1.45,.055,6,48),mint,0,.08,0,1,1,1);ring.rotation.x=Math.PI/2;
 const cows=[];
 for(const [x,z] of [[0,.3],[-3,3],[4,2],[-4,-7],[11,-11],[-12,6],[1,11],[-12,-12],[13,4],[6,14],[-1,-13],[10,-2],[-13,13],[3,-4]]){
  const root=group(scene,x,0,z),body=group(root),legs=[];
@@ -126,7 +132,7 @@ const touch=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch',touch);
 const pad=$('pad'),knob=$('knob'),boost=$('boost'),full=$('full');
 let cooldown=0;
-const recharge=5,duration=.8;
+let recharge=5;const duration=.8;
 function buzz(ms){
  if(touch && navigator.vibrate) navigator.vibrate(ms);
 }
@@ -268,6 +274,165 @@ function directTeam(dt){
  tag.hidden=!alerts.length;
  if(alerts.length)textIfChanged(tag,alerts.length===2?'Two drones closing in':alerts[0]);
 }
+let rawWallet;
+try{rawWallet=localStorage.getItem(walletKey)}catch{}
+const wallet=restore(rawWallet);
+let gear=loadout(wallet),earnedCoins=0,shieldLeft=0,blocked=false;
+function balance(){
+ $('bank').textContent=wallet.coins;
+ $('funds').textContent=wallet.coins+' coins';
+ $('loot').textContent='  ·  +'+earnedCoins+' coins'+(pending?' · '+pending+' pending':'')+(shieldLeft?'  ·  Shield':'');
+}
+function storeWallet(){
+ balance();
+ try{localStorage.setItem(walletKey,JSON.stringify(wallet))}catch{
+  $('storage').hidden=false;
+ }
+}
+function reward(value){
+ value+=pending;pending=0;earnedCoins+=value;wallet.coins+=value;storeWallet();
+}
+function configure(){
+ gear=loadout(wallet);recharge=gear.recharge;shieldLeft=gear.shield;
+ halo.visible=wallet.skin===paints.length-1;
+ const paint=paints[wallet.skin];
+ hull.material.color.setHex(paint[1]);rim.material.color.setHex(paint[2]);
+ lamps.forEach((lamp,i)=>lamp.material.color.setHex(i%2?paint[3]:0xffda3e));
+ const scale=gear.reach/1.55;
+ ring.scale.set(scale,scale,scale);
+ beam.scale.x=beam.scale.z=1.5*scale;
+ shield.visible=!!shieldLeft;
+ balance();
+}
+function chargeHit(){
+ if(shieldLeft){
+  shieldLeft=0;shield.visible=false;blocked=true;balance();announce('Shield used · No time lost');
+ }else{blocked=false;time=Math.max(0,time-stage.cost)}
+}
+let prize=null;
+function shopRows(){
+ const cases=$('caseTab').getAttribute('aria-pressed')==='true';
+ $('crate').hidden=!cases;
+ if(cases){
+  if(!$("strip").children.length)buildStrip();
+  const full=complete(wallet);
+  $('openCase').disabled=full||wallet.coins<casePrice;
+  $('openCase').textContent=full?'Collection complete':'Open case · '+casePrice+' coins';
+  $('prize').textContent=prize?paints[prize.id][6]+' · '+paints[prize.id][0]+(prize.duplicate?' · Duplicate ×'+wallet.copies[prize.id]:' unlocked'):'Holy Cow · 1% chance';
+  $('wear').hidden=!prize||wallet.skin===prize.id;
+  $('need').textContent=!full&&wallet.coins<casePrice?'Earn '+(casePrice-wallet.coins)+' more coins':'';
+ }
+ const panel=$('catalog');
+ panel.replaceChildren();
+ const skins=cases||$('paintTab').getAttribute('aria-pressed')==='true';
+ $('classic').checked=wallet.classic;
+ $('shopHint').textContent=cases?'One skin per case. Fixed odds on every opening. Duplicates stack in your collection. No refunds.':skins?'Paint changes the hull, rim and lights. No speed advantage.':'Each purchase activates Upgraded mode. Classic keeps your purchases stored.';
+ (skins?paints:parts).forEach((item,i)=>{
+  if(cases&&i<caseStart)return;
+  const row=document.createElement('div'),desc=document.createElement('div'),name=document.createElement('b'),detail=document.createElement('small'),button=document.createElement('button');
+  const owned=skins&&wallet.owned.includes(i),tier=wallet.levels[i];
+  const cost=skins?item[4]:item[2][tier];
+  name.textContent=item[0];
+  detail.textContent=skins&&i>=caseStart?item[6]+' · '+item[5]+'%'+(owned?' · Owned ×'+(wallet.copies[i]||1):''):skins?(owned?'Owned':'Paint scheme'):item[1]+' · '+tier+'/'+item[2].length;
+  desc.append(name,detail);
+  if(skins){
+   const swatch=document.createElement('i');
+   item.slice(1,4).forEach((v,j)=>swatch.style.setProperty('--c'+j,'#'+v.toString(16).padStart(6,'0')));
+   row.append(swatch);
+  }
+  button.textContent=owned?(wallet.skin===i?'Equipped':'Equip'):cost==null?(skins?'Case only':'Max'):(skins?'Buy ':'Upgrade ')+cost;
+  button.disabled=owned?wallet.skin===i:cost==null||wallet.coins<cost;
+  button.onclick=()=>{
+   if(!buy(wallet,skins?'skin':'part',i))return;
+   storeWallet();configure();shopRows();
+  };
+  row.append(desc);
+  if(!cases)row.append(button);panel.append(row);
+ });
+}
+for(const id of ['paintTab','partTab','caseTab'])$(id).onclick=()=>{
+ for(const k of ['paintTab','partTab','caseTab'])$(k).setAttribute('aria-pressed',id===k);
+ shopRows();
+};
+const tiers=['#79d6ba','#579aff','#bd77ff','#ff5774','#ffcc43'];
+let spin=null;
+function buildStrip(result){
+ const strip=$('strip');
+ strip.replaceChildren();
+ const hex=n=>'#'+n.toString(16).padStart(6,'0');
+ for(let i=0;i<(result?42:9);i++){
+  const id=result?(i===37?result.id:drawSkin()):caseStart+i%5;
+  const [name,hull,rim,light]=paints[id];
+  const card=document.createElement('article');
+  card.style.setProperty('--tier',tiers[id-caseStart]);
+  card.innerHTML=`<svg viewBox="0 0 100 62">
+   <ellipse cx="50" cy="41" rx="42" ry="15" fill="${hex(rim)}"/>
+   <ellipse cx="50" cy="36" rx="41" ry="13" fill="${hex(hull)}"/>
+   <path d="M29 32a21 21 0 0 1 42 0Q50 41 29 32" fill="#82eaf3" stroke="#dcffff"/>
+   <ellipse cx="50" cy="26" rx="10" ry="9" fill="#92db58"/>
+   <path d="M45 25v3m10-3v3" stroke="#132439" stroke-width="3"/>
+   <path d="M17 40l1 1m14 4h1m16 2h1m16-2h1m14-4h1" stroke="${hex(light)}" stroke-width="5" stroke-linecap="round"/>
+   ${id===caseStart+4?'<ellipse cx="50" cy="9" rx="23" ry="5" stroke="#ffdf69" stroke-width="3" fill="none"/>':''}
+   </svg>${name}`;
+  strip.append(card);
+ }
+ strip.style.transform='translateX(-459px)';
+}
+$('openCase').onclick=()=>{
+ if(spin)return;
+ const result=openCase(wallet);
+ if(!result)return;
+ storeWallet();
+ buildStrip(result);
+ const strip=$('strip'),winner=strip.children[37];
+ const end='translateX(-'+(winner.offsetLeft+winner.offsetWidth/2)+ 'px)';
+ $('wear').hidden=$('openCase').hidden=true;
+ $('skipRoll').hidden=false;
+ $('prize').textContent='Opening…';
+ for(const tab of $('garage').querySelectorAll('nav button'))tab.disabled=true;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ spin=strip.animate([{transform:strip.style.transform},{transform:end}],{duration:reduced?0:4300,easing:'cubic-bezier(.12,.64,.18,1)',fill:'forwards'});
+ spin.onfinish=()=>{
+  strip.style.transform=end;spin.cancel();spin=null;
+  winner.classList.add('winner');
+  prize=result;
+  $('openCase').hidden=false;$('skipRoll').hidden=true;
+  for(const tab of $('garage').querySelectorAll('nav button'))tab.disabled=false;
+  shopRows();
+ };
+};
+$('skipRoll').onclick=()=>spin?.finish();
+$('wear').onclick=()=>{
+ if(prize&&buy(wallet,'skin',prize.id)){storeWallet();configure();shopRows()}
+};
+$('classic').onchange=()=>{
+ wallet.classic=$('classic').checked;storeWallet();configure();
+};
+$('garageBtn').onclick=()=>{shopRows();$('garage').showModal()};
+$('garage').onclose=()=>{spin?.finish();choose(level,survival)};
+const tokens=[];
+const coinMesh=new T.CylinderGeometry(.43,.43,.14,14);
+for(let j=0;j<5;j++){
+ const token=group(scene);
+ shape(token,coinMesh,0xffae13,0,0,0,1,1,1).rotation.x=Math.PI/2;
+ box(token,white,0,0,0,.11,.48,.19);
+ tokens.push(token);
+}
+function placeToken(token,j){
+ const spots=[[4,4],[-4,-6],[10,-12],[-13,8],[1,13]];
+ const [x,z]=spots[j];
+ token.position.set(x,1,z);token.visible=true;
+}
+function collect(){
+ for(const [i,token] of tokens.entries()){
+  if(!token.visible)continue;
+  token.rotation.y=elapsed*2.8+i;token.position.y=1+.16*Math.sin(elapsed*3+i);
+  if(Math.hypot(token.position.x-ship.position.x,token.position.z-ship.position.z)<1.32){
+   token.visible=false;pending+=2;balance();announce(survival?'+2 · Bank at next wave':'+2 · Bank on victory');
+  }
+ }
+}
+
 const syncActors=batchActors(scene,[ship,...cows.map(c=>c.root),...mills.map(m=>m.model),...patrols]);
 const saveKey='moo-heist-campaign-v1';
 let cleared=0,level=0,stage,elapsed=0;
@@ -315,7 +480,7 @@ function animateFX(dt){
  if(n)flecks.instanceColor.needsUpdate=true;
 }
 function record(win=false){
- const key='moo-record-v1-'+level;
+ const key=(wallet.classic?'moo-record-v1-':'moo-gear-v1-')+level;
  let best={stars:0,seconds:Infinity};
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.seconds>0&&saved.stars>=1&&saved.stars<=3)best=saved}catch{}
  const stars=1+Number(!hits)+Number(time>=stage.seconds*.2);
@@ -346,7 +511,7 @@ try{
  if(Number.isInteger(saved)&&saved>=0&&saved<maps.length)survivalMap=saved;
 }catch{}
 const mapLabel=i=>i===0?'Christmas Farm':maps[i][0];
-const boardKey=()=>survival?'map-'+survivalMap:String(level+1);
+const boardKey=()=> (wallet.classic?'':'gear-')+(survival?'map-'+survivalMap:String(level+1));
 const picker=$('mapSelect');
 maps.forEach((_,i)=>picker.add(new Option((i+1)+' / '+maps.length+' · '+mapLabel(i),String(i))));
 function selectMap(i){
@@ -385,6 +550,7 @@ function addCapture(){
   time=Math.min(45,time+Math.max(1,3-.25*(wave-1)));
   stats.herd=Math.max(stats.herd,score);
   if(score%5===0){
+   reward(8);
    wave++;patrols.slice(0,stage.drones).forEach(assignRole);stage.speed=Math.min(1.95,1+.1*wave);
    if(stage.drones<patrols.length){
     const i=stage.drones++,d=patrols[i];d.visible=true;
@@ -408,12 +574,13 @@ function replenish(c){
  }
 }
 function settle(win){
+ if(!win)pending=0;
  const id=boardKey(),prior=stats.high[id]||0;
  if(survival){
   stats.high.survival=Math.max(stats.high.survival||0,points);
   stats.runs++;stats.longest=Math.max(stats.longest,elapsed);
  }else if(win){
-  stats.wins++;if(!hits)stats.clean++;
+  reward(bonus(time,hits,level));stats.wins++;if(!hits)stats.clean++;
   points+=Math.floor(time)*10+(hits?0:250);
  }else stats.losses++;
  if(survival||win)stats.high[id]=Math.max(prior,points);
@@ -427,14 +594,17 @@ $('switchMode').onclick=()=>choose(survival?previousLevel:7,!survival);
 const worldMap=landscapes({scene,group,box,ball,shape,cone,reduced});
 let bearing=null;
 function choose(i,endless=false){
- survival=endless;
+ survival=endless;level=i;
+ earnedCoins=pending=0;blocked=false;configure();tokens.forEach(placeToken);
+ $('garageBtn').hidden=false;
+ $('loadout').textContent=wallet.classic?'Classic':'Upgraded';
  if(!survival)previousLevel=i;
  points=combo=chainTime=noticeTime=0;wave=1;before=earned();pointDisplay();
  $('notice').hidden=true;$('danger').hidden=true;
  $('levels').hidden=survival;
  $('mapPicker').hidden=!survival;picker.selectedIndex=survivalMap;
  $('switchMode').textContent=survival?'Campaign':'Endless Survival';
- $('result').textContent=survival?'Map best · '+(stats.high[boardKey()]||0):'Best score · '+(stats.high[i+1]||0);
+ $('result').textContent=survival?'Map best · '+(stats.high[boardKey()]||0):'Best score · '+(stats.high[boardKey()]||0);
  bearing=null;$('target').style.opacity='0';
  level=i;stage=survival?{name:'Survival',seconds:30,goal:Infinity,speed:1.1,sky:0x78cadb,drones:2,cost:4}:stages[i];mode='intro';
  hits=shake=countdown=0;record();
@@ -510,9 +680,11 @@ function stop(state){
  clearInput();mode=state;$('menu').hidden=false;$('hud').hidden=true;
  const paused=state==='paused',win=score>=stage.goal,final=level===stages.length-1;
  mix(false,0,false);
+ $('garageBtn').hidden=paused;
  if(!paused){
   cue(win?'win':'loss');if(!survival)record(win);settle(win);
  }else $('result').textContent=points+' pts · Best '+(stats.high[boardKey()]||0);
+ $('result').textContent+=' · +'+earnedCoins+' coins'+(paused&&pending?' · '+pending+' pending':'');
  if(survival){
   $('mapPicker').hidden=paused;
   $('title').textContent=paused?'PAUSED':'TIME’S UP';
@@ -539,7 +711,7 @@ $('pause').onclick=()=>stop('paused');
 onblur=()=>{if(mode==='play'||mode==='count')stop('paused')};
 const keyName=e=>e.key?.startsWith('Arrow')?e.key:e.code;
 onkeydown=e=>{
- if($('stats').open)return;
+ if($('stats').open||$('garage').open)return;
  if(mode==='play'&&e.code==='Space'){
   e.preventDefault();if(!e.repeat)sprint();return;
  }
@@ -586,7 +758,7 @@ function update(dt,paint=true){
  const x=dx+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
  const z=dz+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
  if(cooldown>0)cooldown=Math.max(0,cooldown-dt);
- const speed=(cooldown>recharge-duration?15:9)/Math.max(1,Math.hypot(x,z));
+ const speed=(cooldown>recharge-duration?15:gear.speed)/Math.max(1,Math.hypot(x,z));
  const p=ship.position;
  const env=worldMap.tick(elapsed,p);
  if(!survival&&env.bonus){time+=env.bonus;announce('Gold ring · +3s')}
@@ -594,12 +766,12 @@ function update(dt,paint=true){
  const label=env.warning?'STRIKE · Leave the red circle':env.drain?'Radar · Boost offline':Math.abs(env.wind)>1?(env.wind>0?'Wind →':'← Wind'):'';
  $('weather').hidden=!label;textIfChanged($('weather'),label);
  if(env.strike){
-  hit();buzz(85);stun=.45;time=Math.max(0,time-stage.cost);
+  hit();buzz(85);stun=.45;chargeHit();
   if(time<=0){stop('end');return}
  }
  if(stun<=0&&env.obstacle){
   const a=p.x-env.obstacle.x,b=p.z-env.obstacle.z,d=Math.hypot(a,b)||1;
-  hit();buzz(85);stun=.55;vx=8*a/d;vz=8*b/d;time=Math.max(0,time-stage.cost);
+  hit();buzz(85);stun=.55;vx=8*a/d;vz=8*b/d;chargeHit();
  }
  if(stun<=0){
   vx+=(speed*x+env.wind-vx)*(1-Math.exp(-env.grip*dt));vz+=(speed*z-vz)*(1-Math.exp(-env.grip*dt));
@@ -608,19 +780,19 @@ function update(dt,paint=true){
  for(const m of mills){
   const a=p.x-m.x,b=p.z-m.z,d=Math.hypot(a,b);
   if(d<2.3&&stun<=0){
-   hit();buzz(85);stun=.45;vx=8*a/(d||1);vz=8*b/(d||1);time=Math.max(0,time-stage.cost);
+   hit();buzz(85);stun=.45;vx=8*a/(d||1);vz=8*b/(d||1);chargeHit();
   }
  }
  saucer.rotation.z=-vx*.032;saucer.rotation.x=vz*.032;
  let nearest=null,distance=Infinity;
- elapsed+=dt;
+ elapsed+=dt;collect(dt);
  directTeam(dt);
  for(let i=0;i<stage.drones;i++){
   const drone=patrols[i];
 
   const a=p.x-drone.position.x,b=p.z-drone.position.z,d=Math.hypot(a,b);
   if(stun<=0&&d<2.05){
-   disengage(drone.brain);hit();buzz(85);stun=.52;vx=8*a/(d||1);vz=8*b/(d||1);time=Math.max(0,time-stage.cost);
+   disengage(drone.brain);hit();buzz(85);stun=.52;vx=8*a/(d||1);vz=8*b/(d||1);chargeHit();
   }
  }
  if(time<=0){stop('end');return}
@@ -628,8 +800,8 @@ function update(dt,paint=true){
   if(!c.root.visible)continue;
   const q=c.root.position,a=q.x-p.x,b=q.z-p.z,d=Math.hypot(a,b);
   if(d<distance){nearest=q;distance=d}
-  if(d<1.55&&stun<=0){
-   if(!c.lift)cue("lift");c.lift+=dt*1.5;q.x-=a*dt*6;q.z-=b*dt*6;c.body.rotation.y+=dt*7;
+  if(d<gear.reach&&stun<=0){
+   if(!c.lift)cue("lift");c.lift+=dt*gear.lift;q.x-=a*dt*6;q.z-=b*dt*6;c.body.rotation.y+=dt*7;
    if(c.lift>=1){cue("catch");buzz(25);score++;addCapture();c.root.visible=false;continue}
   }else{
    c.lift=Math.max(0,c.lift-dt*2);
@@ -653,8 +825,8 @@ function update(dt,paint=true){
   c.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*9)*(i===0||i===3?1:-1)*.4);
  }
  if(!paint&&score<stage.goal&&time>0)return;
- beam.material.opacity=distance<1.55?.5:.22;
- textIfChanged($('score'),survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stage.cost===Infinity?' · NO HITS':stun?'  −'+stage.cost+'s':''));
+ beam.material.opacity=distance<gear.reach?.5:.22;
+ textIfChanged($('score'),survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stun&&blocked?' · BLOCKED':stage.cost===Infinity?(shieldLeft?'':' · NO HITS'):stun?'  −'+stage.cost+'s':''));
  const arrow=$('target');
  if(nearest&&distance>2.6){
   const aim=Math.atan2((nearest.z-p.z)*.78,nearest.x-p.x);

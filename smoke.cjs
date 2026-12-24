@@ -68,6 +68,7 @@ window.testCampaign=()=>{
   score++;addCapture();
   if(n===5)check(points===1500&&combo===5&&wave===2);
  }
+ check(earnedCoins===40);
  check(stage.drones===6&&time===45&&wave===6);
  hit();check(combo===0&&chainTime===0);
  cows[0].root.visible=false;update(.01);check(cows[0].root.visible);
@@ -75,6 +76,23 @@ window.testCampaign=()=>{
  time=.01;update(.02);
  check(stats.high[boardKey()]===11500&&stats.high.survival===11500&&stats.runs===1&&cleared===10);
  $('go').click();check(points===0&&score===0&&wave===1);
+ choose(0);const startingBalance=wallet.coins;
+ ship.position.copy(tokens[0].position);collect(.01);collect(.01);
+ check(wallet.coins===startingBalance&&pending===2);
+ choose(7,true);check(!pending);
+ ship.position.copy(tokens[0].position);collect();collect();
+ for(score=1;score<=4;score++)addCapture();
+ check(wallet.coins===startingBalance&&pending===2);
+ addCapture();check(wallet.coins===startingBalance+10&&!pending);
+ ship.position.set(0,0,0);collect(90);check(!tokens[0].visible);
+ choose(0);
+ const savedWallet=JSON.stringify(wallet);
+ wallet.coins=450;check(buy(wallet,'part',4));choose(9);
+ check(shieldLeft===1&&boardKey()==='gear-10');
+ chargeHit();check(time===26&&!shieldLeft);
+ chargeHit();check(time===0);
+ Object.assign(wallet,restore(savedWallet));storeWallet();choose(0);
+ check(!shieldLeft&&boardKey()==='1');
  return localStorage.getItem(saveKey)
 };`;
 const js=require('esbuild').buildSync({stdin:{contents:source,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text;

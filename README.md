@@ -1,10 +1,24 @@
-# Moo Heist v1.4 · Christmas Edition
+# Moo Heist v1.5.4 · Cosmic Cases
 
 Pilot a UFO across ten timed 3D raids. Steal cows, dodge patrol drones and clear the final farm in 26 seconds without taking a hit.
 
 ![Moo Heist on the farm](preview.png)
 
 Open **index.html** in a WebGL 2 browser. This build works offline.
+
+## Cosmic Cases
+
+Open Garage → Cases and spend 150 earned coins for one exclusive skin. Each opening has independent odds. Mint Chip 50%, Blue Comet 30%, Dragonfruit 15%, Supernova 4%, Holy Cow 1%. Holy Cow adds a gold halo. A scrolling reel reveals the saved reward. Skip to reveal immediately. Duplicate copies stack in the Paint shop with no refund. Cases close once you own all five. Equip your prize immediately or later in the Paint shop.
+
+## Garage and coins
+
+Campaign pays on victory. Levels 1–9 pay 14, 16, 18, 20, 22, 24, 26, 28 and 30 coins. Area 51 pays 40. Add 5 for a clean run and 3 for finishing with more than ten seconds left.
+
+Survival banks 8 coins every five captures. Each map has five single-use tokens worth 2 extra coins each. Tokens become permanent at the next wave boundary or campaign win. Ending a run early forfeits pending tokens. Already banked coins are safe. Capture points and combo multipliers only affect scores.
+
+Open **Garage** before launch to improve cruising speed, tractor lift, beam radius and boost recovery. A shield cancels the first time penalty each round, even on level 10. The hit still breaks your combo and counts against a clean run. All ten paint schemes are cosmetic.
+
+Classic is the default. Buying a part activates Upgraded mode. Switch back to Classic in the garage anytime to use the original stats. Both modes share unlocks and coins, with separate level records and Survival map scores. Progress stays in this browser on this site.
 
 ## Christmas on the farm
 
