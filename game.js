@@ -1,14 +1,21 @@
 import {openCase,casePrice,drawSkin,caseStart,complete,walletKey,restore,buy,loadout,bonus,parts,paints} from './garage.mjs';
 import {batchActors,batchFarm,resolution} from './rendering.mjs';
-import {decorate,snow} from './christmas.mjs';
 import {maps,towers,landscapes} from './worlds.mjs';
 import {brain,think,steer,disengage} from './enemies.mjs';
 import {stats,save,earned,openStats} from './competition.js';
 import {audioStart,cue,mix} from './sound.js';
 import * as T from 'three';
 const $=id=>document.getElementById(id), scene=new T.Scene(), camera=new T.PerspectiveCamera(49,1,.1,150);
-const renderer=new T.WebGLRenderer({antialias:true});
-const quality=resolution(renderer);
+import {pilot,settings,season,themes} from './pilot.mjs';
+const configKey='moo-pilot-16';
+let rawConfig;
+try{rawConfig=localStorage.getItem(configKey)}catch{}
+const config=settings(rawConfig,matchMedia('(prefers-reduced-motion: reduce)').matches);
+const options=config.saver?{...config,quality:'Low',fps:'30',particles:'Off',shadows:false}:config;
+const style=season(config.theme);
+const [grass,horizon,details,light]=themes[style];
+const renderer=new T.WebGLRenderer({antialias:options.quality!=='Low'});
+const quality=resolution(renderer,options);
 document.body.append(renderer.domElement);
 function resize(){
  camera.aspect=document.documentElement.clientWidth/document.documentElement.clientHeight;camera.updateProjectionMatrix();
@@ -18,7 +25,7 @@ onresize=resize;resize();
 scene.background=new T.Color(0xffbb99);
 scene.fog=new T.FogExp2(0xffbc9c,.026);
 scene.add(new T.HemisphereLight(0xfff3ec,0xe6b2ed,1.65));
-const sun=new T.DirectionalLight(0xffecbf,2.1);
+const sun=new T.DirectionalLight(light,2.1);
 sun.position.set(-7,10,4);scene.add(sun);
 const group=(parent=scene,x=0,y=0,z=0)=>{
  const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g;
@@ -34,13 +41,14 @@ const box=(p,...a)=>shape(p,cube,...a), ball=(p,...a)=>shape(p,a[4]<.35||p===fie
 const white=0xfff6dd,ink=0x292037,pink=0xff8295,red=0xe54339,blue=0x44426a,mint=0x43ffd7;
 const disc=new T.CircleGeometry(1,16);
 function shadow(p,x,z,r){
+ if(!options.shadows)return;
  const mesh=shape(p,disc,0x392035,x,.025,z,r,r*.78,1,.24);
  mesh.rotation.x=-Math.PI/2;
 }
 let seed=547;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const field=group();
-box(field,0xc9e0ed,0,-.2,0,150,.4,150);
+box(field,grass,0,-.2,0,150,.4,150);
 for(let i=0;i<80;i++){
  const a=i*2.4,r=34+rand()*17;
  ball(field,[0x91a7c9,0xacbdd9,0x8996b6][i%3],Math.cos(a)*r,-2,Math.sin(a)*r,8,5+rand()*10,9);
@@ -54,8 +62,8 @@ for(let i=0;i<105;i++){
 }
 for(let i=0;i<380;i++){
  const x=rand()*36-18,z=rand()*36-18;
- box(field,i%3?0xffffff:0xaabed8,x,.04,z,.18,.08,.09);
- if(i%7===0)ball(field,i%2?white:0xb7d5ec,x,.14,z,.12,.12,.12);
+ box(field,i%3?details:grass,x,.04,z,.18,.08,.09);
+ if(i%7===0)ball(field,i%2?details:grass,x,.14,z,.12,.12,.12);
 }
 for(let side=0;side<4;side++){
  const fence=group(field);fence.rotation.y=side*Math.PI/2;
@@ -72,7 +80,21 @@ for(const s of [-1,1]){
 }
 box(barn,0x932f42,0,1.5,2.54,2.9,3,.1);
 box(barn,white,0,3.1,2.6,3.3,.2,.2);
-const twinkle=decorate({field,barn,group,box,ball,shape}),snowfall=snow(scene);
+if(style==='Halloween'){
+ for(const x of [-14,-10,-5,4,11,15]){
+  ball(field,0xff821c,x,.52,-17,.75,.55,.66);
+  box(field,0x365531,x,1.11,-17,.17,.34,.17);
+  for(const dir of [-1,1])box(field,ink,x+dir*.26,.62,-16.4,.14,.16,.1);
+  box(field,ink,x,.36,-16.4,.39,.09,.12);
+ }
+}
+if(style==='Cyberpunk'||style==='Midnight'){
+ const neon=style==='Cyberpunk'?0xff50d7:0xbde7ff;
+ for(const dir of [-1,1]){
+  box(barn,neon,dir*1.9,5.38,2.94,5.5,.16,.1).rotation.z=-dir*Math.PI/4;
+  for(let x=-17;x<=17;x+=2)ball(field,neon,x,1.04,17.8*dir,.13,.13,.13);
+ }
+}
 // Batch repeated scenery into instanced draw calls.
 const farm=group(),syncFarm=batchFarm(field,farm);
 scene.remove(field);
@@ -103,10 +125,6 @@ for(const part of [rim,hull,...lamps])part.material=part.material.clone();
 const halo=new T.Mesh(new T.TorusGeometry(1.85,.045,6,56),new T.MeshBasicMaterial({color:0xffdf69}));
 halo.rotation.x=Math.PI/2;halo.visible=false;saucer.add(halo);
 const shield=ball(ship,0x49efed,0,3.9,0,2,2,2,.14);shield.visible=false;
-const cap=group(saucer,0,1.45,0);
-ball(cap,white,0,0,0,.7,.17,.7);
-shape(cap,new T.ConeGeometry(.63,.94,14),red,.12,.43,0,1,1,1).rotation.z=-.31;
-ball(cap,white,.33,.89,0,.2,.2,.2);
 const beam=shape(ship,cone,mint,0,1.7,0,1.5,3.4,1.5,.22);
 const ring=shape(ship,new T.TorusGeometry(1.45,.055,6,48),mint,0,.08,0,1,1,1);ring.rotation.x=Math.PI/2;
 const cows=[];
@@ -390,11 +408,15 @@ $('openCase').onclick=()=>{
  $('skipRoll').hidden=false;
  $('prize').textContent='Opening…';
  for(const tab of $('garage').querySelectorAll('nav button'))tab.disabled=true;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduced=config.motion;
  spin=strip.animate([{transform:strip.style.transform},{transform:end}],{duration:reduced?0:4300,easing:'cubic-bezier(.12,.64,.18,1)',fill:'forwards'});
  spin.onfinish=()=>{
   strip.style.transform=end;spin.cancel();spin=null;
   winner.classList.add('winner');
+  if(!reduced){
+   $('reel').animate([{boxShadow:'0 0 28px '+tiers[result.id-caseStart]},{boxShadow:'0 0 0 transparent'}],{duration:900});
+   winner.animate([{transform:'scale(.88)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:380});
+  }
   prize=result;
   $('openCase').hidden=false;$('skipRoll').hidden=true;
   for(const tab of $('garage').querySelectorAll('nav button'))tab.disabled=false;
@@ -433,6 +455,8 @@ function collect(){
  }
 }
 
+const displayShip=saucer.clone(true);
+displayShip.traverse(m=>{if(m.isMesh)m.material=m.material.clone()});
 const syncActors=batchActors(scene,[ship,...cows.map(c=>c.root),...mills.map(m=>m.model),...patrols]);
 const saveKey='moo-heist-campaign-v1';
 let cleared=0,level=0,stage,elapsed=0;
@@ -444,8 +468,9 @@ flecks.frustumCulled=false;flecks.count=0;scene.add(flecks);
 const sparks=Array.from({length:128},()=>({life:0}));
 const matrix=new T.Matrix4(),tint=new T.Color();
 let cursor=0,shake=0,hits=0,countdown=0;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced=config.motion;
 function emit(x,y,z,life,color,size,up){
+ if(options.particles==="Off"||options.particles==="Light"&&Math.random()<.5)return;
  const f=sparks[cursor++%sparks.length];
  Object.assign(f,{x,y,z,life,max:life,color,size,up});
 }
@@ -510,7 +535,7 @@ try{
  const saved=Number(localStorage.getItem(selectionKey));
  if(Number.isInteger(saved)&&saved>=0&&saved<maps.length)survivalMap=saved;
 }catch{}
-const mapLabel=i=>i===0?'Christmas Farm':maps[i][0];
+const mapLabel=i=>maps[i][0];
 const boardKey=()=> (wallet.classic?'':'gear-')+(survival?'map-'+survivalMap:String(level+1));
 const picker=$('mapSelect');
 maps.forEach((_,i)=>picker.add(new Option((i+1)+' / '+maps.length+' · '+mapLabel(i),String(i))));
@@ -591,12 +616,13 @@ function settle(win){
 $('profile').onclick=openStats;
 $('switchMode').onclick=()=>choose(survival?previousLevel:7,!survival);
 
-const worldMap=landscapes({scene,group,box,ball,shape,cone,reduced});
+const worldMap=landscapes({scene,group,box,ball,shape,cone,reduced:reduced||options.particles==="Off"});
 let bearing=null;
 function choose(i,endless=false){
  survival=endless;level=i;
  earnedCoins=pending=0;blocked=false;configure();tokens.forEach(placeToken);
- $('garageBtn').hidden=false;
+ refreshPilot();$('modeName').textContent=survival?'Survival':'Campaign';
+ for(const k of ['garageBtn','locker','prefs'])$(k).hidden=false;
  $('loadout').textContent=wallet.classic?'Classic':'Upgraded';
  if(!survival)previousLevel=i;
  points=combo=chainTime=noticeTime=0;wave=1;before=earned();pointDisplay();
@@ -617,7 +643,7 @@ function choose(i,endless=false){
   const m=mills[j];m.x=x;m.z=z;m.model.position.set(x,0,z);m.model.visible=map<2;
  });
  worldMap.enter(map,survival);$('weather').hidden=true;
- const sky=map<2?0x7497c4:maps[map][3];scene.background.set(sky);scene.fog.color.set(sky);
+ const sky=map<2?horizon:maps[map][3];scene.background.set(sky);scene.fog.color.set(sky);
  sun.intensity=[2.1,2.3,1.9,1.45,.95,1.8,2.2,1.65,.92,1.25][map];
  ship.position.set(0,0,0);saucer.rotation.set(0,0,0);
  beam.material.opacity=.22;
@@ -680,9 +706,10 @@ function stop(state){
  clearInput();mode=state;$('menu').hidden=false;$('hud').hidden=true;
  const paused=state==='paused',win=score>=stage.goal,final=level===stages.length-1;
  mix(false,0,false);
- $('garageBtn').hidden=paused;
+ for(const k of ['garageBtn','locker','prefs'])$(k).hidden=paused;
  if(!paused){
   cue(win?'win':'loss');if(!survival)record(win);settle(win);
+  refreshPilot();
  }else $('result').textContent=points+' pts · Best '+(stats.high[boardKey()]||0);
  $('result').textContent+=' · +'+earnedCoins+' coins'+(paused&&pending?' · '+pending+' pending':'');
  if(survival){
@@ -711,7 +738,7 @@ $('pause').onclick=()=>stop('paused');
 onblur=()=>{if(mode==='play'||mode==='count')stop('paused')};
 const keyName=e=>e.key?.startsWith('Arrow')?e.key:e.code;
 onkeydown=e=>{
- if($('stats').open||$('garage').open)return;
+ if(document.querySelector('dialog[open]'))return;
  if(mode==='play'&&e.code==='Space'){
   e.preventDefault();if(!e.repeat)sprint();return;
  }
@@ -729,7 +756,7 @@ for(const surface of [pad,canvas]){
   if(!drag||drag.id!==e.pointerId)return;
   const x=e.clientX-drag.x,y=e.clientY-drag.y;
   const radius=drag.radius;
-  const length=Math.hypot(x,y),scale=Math.max(radius,length);
+  const length=Math.hypot(x,y),scale=Math.max(radius*100/config.sensitivity,length);
   dx=x/scale;dz=y/scale;
   knob.style.transform='translate('+dx*radius+'px,'+dz*radius+'px)';
   if(length<radius*.09)dx=dz=0;
@@ -843,7 +870,11 @@ function update(dt,paint=true){
  if(score>=stage.goal||time<=0)stop('end');
 }
 let last=performance.now();
+let nextFrame=0;
+const interval=1000/Number(options.fps);
 function frame(now){
+ if(now+1<nextFrame){requestAnimationFrame(frame);return}
+ nextFrame=Math.max(nextFrame+interval,now+interval*.55);
  quality.sample(now,mode==='play');
  const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
  if(mode==='count')advanceCount(dt);
@@ -856,14 +887,16 @@ function frame(now){
   mix(mode==='play',Math.hypot(vx,vz),time<=10);
  }
  if(mode==='play'||mode==='intro'){
-  t+=dt;saucer.position.y=3.6+.13*Math.sin(t*3);
+  t+=dt;saucer.position.y=3.6+(reduced?0:.13*Math.sin(t*3));
   for(const m of mills)m.rotor.rotation.z+=dt*.9;
  }
  const p=ship.position;
  if(mode==='intro'){
   camera.position.set(farm.visible?0:2.4,5.7,camera.aspect<.85?17:13.5);
-  camera.lookAt(0,farm.visible?3.5:2.35,0);
+  camera.lookAt(0,3.45,0);
+  camera.setViewOffset(innerWidth,innerHeight,camera.aspect>1?innerWidth*.25:0,camera.aspect<=1?innerHeight*.17:0,innerWidth,innerHeight);
  }else{
+  if(camera.view?.enabled)camera.clearViewOffset();
   const zoom=Math.min(1.6,Math.max(1,.85/camera.aspect));camera.position.set(p.x,13*zoom,p.z+10*zoom);camera.lookAt(p.x,.5,p.z);
  }
  if(shake>0&&mode==='play'){
@@ -871,7 +904,97 @@ function frame(now){
   camera.position.y+=shake*.24*Math.sin(now*.13);
   shake=Math.max(0,shake-dt);
  }
- snowfall(farm.visible&&!reduced,t);if(farm.visible&&!reduced)twinkle(t);
  syncActors(camera);syncFarm(camera);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// Derive XP from career totals, including saves made before the pilot system.
+function refreshPilot(){
+ const p=pilot(stats,earned().length);
+ $('pilotBtn').textContent='Lv '+p.level+' · '+config.name;
+ $('rank').textContent=p.rank+' · Lv '+p.level;
+ $('xpBar').value=p.progress;
+ $('xp').textContent=p.xp+' XP · '+(p.level===50?'Max rank':(200-p.progress)+' XP to next level');
+ $('quests').replaceChildren();
+ for(const [title,n,goal] of [['Capture cows',stats.cows,100],['Win raids',stats.wins,10],['Survive in one run',Math.floor(stats.longest),60],['Unlock medals',earned().length,6]]){
+  const row=document.createElement('div');row.className='line';
+  row.textContent=title+' · '+Math.min(n,goal)+' / '+goal+(title.startsWith('Survive')?' s':'')+(n>=goal?' · Complete':'');
+  $('quests').append(row);
+ }
+}
+function writeConfig(next){
+ try{localStorage.setItem(configKey,JSON.stringify(next));return true}catch{return false}
+}
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
+$('pilotBtn').onclick=()=>{refreshPilot();$('callsign').value=config.name;$('pilotSheet').showModal()};
+$('pilotSheet').onclose=()=>{
+ config.name=$('callsign').value.trim().slice(0,16)||'Pilot';
+ writeConfig(config);refreshPilot();
+};
+$('sensitivity').oninput=()=>$('gain').textContent=$('sensitivity').value+'%';
+$('prefs').onclick=()=>{
+ for(const [k,v] of Object.entries(config))if(k!=='name')$(k)[typeof v==='boolean'?'checked':'value']=v;
+ $('sensitivity').oninput();$('settings').showModal();
+};
+$('apply').onclick=()=>{
+ const next={...config};
+ for(const [k,v] of Object.entries(config))if(k!=='name')next[k]=$(k)[typeof v==='boolean'?'checked':'value'];
+ if(writeConfig(next))location.reload();
+ else $('saved').textContent='Storage unavailable';
+};
+const showroom=new T.Scene(),lens=new T.PerspectiveCamera(38,2,.1,30);
+const keyLight=new T.DirectionalLight(0xffe6bd,2.1);keyLight.position.set(-3,4,5);
+showroom.add(displayShip,new T.HemisphereLight(0xffffff,0xabcaff,1.7),keyLight);
+displayShip.position.set(0,-.5,0);
+let viewer,selected=0,angle=0,startX;
+function drawModel(){
+ if(!viewer)viewer=new T.WebGLRenderer({canvas:$('model'),alpha:true,antialias:true});
+ const box=$('model').getBoundingClientRect();
+ if(!box.height)return;
+ const width=Math.round(box.width*1.5),height=Math.round(box.height*1.5);
+ if(viewer.domElement.width!==width||viewer.domElement.height!==height)viewer.setSize(width,height,false);
+ lens.aspect=box.width/box.height;lens.position.set(0,1.6,Math.max(5.5,6.5/lens.aspect));lens.lookAt(0,0,0);lens.updateProjectionMatrix();
+ displayShip.rotation.y=angle;
+ viewer.render(showroom,lens);
+}
+function inspectSkin(i){
+ selected=i;
+ const paint=paints[i],has=wallet.owned.includes(i);
+ const part=m=>displayShip.children[saucer.children.indexOf(m)];
+ part(hull).material.color.setHex(paint[1]);part(rim).material.color.setHex(paint[2]);
+ lamps.forEach((lamp,j)=>part(lamp).material.color.setHex(j%2?paint[3]:0xffda3e));
+ part(halo).visible=i===paints.length-1;
+ $('model').classList.toggle('mask',!has);
+ $('skinName').textContent=paint[0]+' · '+(paint[6]||'Standard');
+ $('skinInfo').textContent=has?'Owned ×'+(wallet.copies[i]||1)+' · Drag the ship to rotate':i>=caseStart?'Cosmic Case · '+paint[5]+'% chance':'Paint shop · '+paint[4]+' coins';
+ $('equip').textContent=!has?'Locked':wallet.skin===i?(i?'Unequip':'Equipped'):'Equip';
+ $('equip').disabled=!has||(!i&&!wallet.skin);
+ Array.from($('fleet').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ drawModel();
+}
+$('equip').onclick=()=>{
+ if(buy(wallet,'skin',selected===wallet.skin?0:selected)){
+  storeWallet();configure();inspectSkin(wallet.skin);
+ }
+};
+$('locker').onclick=()=>{
+ $('owned').textContent=wallet.owned.length+' / '+paints.length+' · '+Math.round(100*wallet.owned.length/paints.length)+'%';
+ $('fleet').replaceChildren();
+ paints.forEach(([name,color,trim],i)=>{
+  const b=document.createElement('button'),chip=document.createElement('i');
+  const hex=n=>'#'+n.toString(16).padStart(6,'0');
+  b.style.setProperty('--paint',hex(color));b.style.setProperty('--trim',hex(trim));
+  b.style.setProperty('--rarity',tiers[i-caseStart]||'#849fb7');
+  b.classList.toggle('locked',!wallet.owned.includes(i));
+  b.append(chip,name+(wallet.copies[i]?' ×'+wallet.copies[i]:''));
+  b.onclick=()=>inspectSkin(i);$('fleet').append(b);
+ });
+ $('inventory').showModal();angle=0;inspectSkin(wallet.skin);
+};
+$('model').onpointerdown=e=>{startX=e.clientX;$('model').setPointerCapture(e.pointerId)};
+$('model').onpointermove=e=>{
+ if(!$('model').hasPointerCapture(e.pointerId))return;
+ angle+=(e.clientX-startX)*.018;startX=e.clientX;drawModel();
+};
+window.addEventListener('resize',()=>{if($('inventory').open)drawModel()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur()});

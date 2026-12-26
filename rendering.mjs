@@ -42,20 +42,21 @@ export function batchActors(scene,roots){
 
 // Limit fill cost on high-DPI screens. Sustained slow frames trigger a single
 // downward step at a time. Ignore loading, tab switches and isolated hiccups.
-export function resolution(renderer){
+export function resolution(renderer,cfg={}){
  const mobile=matchMedia('(pointer: coarse)').matches;
+ const factor=({Low:.65,Medium:.85,High:1,Ultra:1.25})[cfg.quality]||1;
  let scale=1,last=0,frames=0,slow=0;
  function resize(){
   const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
   const ratio=Math.min(devicePixelRatio,mobile?1.25:1.5,Math.sqrt((mobile?1150000:2073600)/(w*h)));
-  renderer.setDrawingBufferSize(w,h,ratio*scale);
+  renderer.setDrawingBufferSize(w,h,Math.min(devicePixelRatio,ratio*scale*factor));
   renderer.domElement.style.cssText="position:fixed;inset:0;width:100%;height:100%;display:block";
  }
  function sample(now,playing){
   const delta=now-last;last=now;
   if(!playing||delta<=0||delta>250){frames=slow=0;return}
-  if(scale<=.7)return;
-  if(delta>24)slow++;
+  if(cfg.adaptive===false||scale<=.7)return;
+  if(delta>(cfg.fps==="30"?42:24))slow++;
   if(++frames===90){
    if(slow>=54){scale=Math.max(.7,scale-.15);resize()}
    frames=slow=0;

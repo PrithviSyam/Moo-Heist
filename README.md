@@ -1,10 +1,32 @@
-# Moo Heist v1.5.4 · Cosmic Cases
+# Moo Heist v1.6.0 · UI & Player Progression
 
 Pilot a UFO across ten timed 3D raids. Steal cows, dodge patrol drones and clear the final farm in 26 seconds without taking a hit.
 
 ![Moo Heist on the farm](preview.png)
 
 Open **index.html** in a WebGL 2 browser. This build works offline.
+
+## Pilot profile and inventory
+
+Open the level badge to set your call sign and view career goals. XP comes from your existing local statistics. Each capture earns 5 XP, each campaign victory adds 30 XP, a clean win adds another 15 XP, and each achievement adds 50 XP. Every 200 XP earns a level up to level 50. Spending coins never affects your rank.
+
+Use Inventory to rotate a ship by dragging, inspect duplicate counts and equip an owned finish. Unequip returns to Crimson. Visit Garage for upgrades, paint purchases and Cosmic Cases.
+
+Settings apply after a restart. Auto selects Halloween in October and Classic otherwise. Farm colours affect Sunny Farm and Harvest Road. Battery saver overrides graphics, particles, shadows and frame limit while enabled. FPS limits are targets and depend on hardware.
+
+Your saves stay in the current browser and site. Keep using the same GitHub Pages address to carry your progress forward. Opening a downloaded copy may create a separate save.
+
+## Build the browser game
+
+Run these commands from the project root with Node.js and npm installed.
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+The build embeds the game and Three.js in index.html. Publish the repository root with GitHub Pages. No server or app installation is required.
 
 ## Cosmic Cases
 
@@ -19,12 +41,6 @@ Survival banks 8 coins every five captures. Each map has five single-use tokens 
 Open **Garage** before launch to improve cruising speed, tractor lift, beam radius and boost recovery. A shield cancels the first time penalty each round, even on level 10. The hit still breaks your combo and counts against a clean run. All ten paint schemes are cosmetic.
 
 Classic is the default. Buying a part activates Upgraded mode. Switch back to Classic in the garage anytime to use the original stats. Both modes share unlocks and coins, with separate level records and Survival map scores. Progress stays in this browser on this site.
-
-## Christmas on the farm
-
-Sunny Farm and Harvest Road share a winter barn with a wreath, garlands, glowing lights, a decorated fir, snowmen and wrapped gifts. The pilot wears a Santa hat on every map. Gifts are scenery. The gold ring on Sunny Farm is still the three-second pickup.
-
-The holiday scenery lives in **christmas.mjs**. Lights and trees are batched with the static farm. The falling snow and shimmering lights respect reduced-motion preferences. The snow on the farm is cosmetic. Slippery braking remains exclusive to Frost Peak.
 
 ## Evasive flying
 
@@ -86,7 +102,7 @@ Each raid has its own terrain. Red rings mark collision boundaries. The gold rin
 
 Radar Ridge searchlights drain boost. Night Watch lights improve visibility instead. In Area 51, the mothership locks a red target on your current position. Leave the circle within 1.65 seconds. The strike repeats every 5.5 seconds. The mothership is an environmental hazard and cannot be shot down.
 
-Run `npm test` after `npm ci` to verify enemy and environment rules. Edit `worlds.mjs` to adjust the maps. Survival offers all ten environments regardless of campaign progress. Use the arrows or the map dropdown to preview a location before starting or after a run. The first map is labeled Christmas Farm. A retry keeps the same map, and the last choice is saved in the current browser. Weather, vehicles, searchlights and the Area 51 strike remain active. Hits including strikes cost four seconds. The gold time ring remains campaign-only. Each map has a separate best score from this update onward, while Stats retains your overall Survival best.
+Run `npm test` after `npm ci` to verify enemy and environment rules. Edit `worlds.mjs` to adjust the maps. Survival offers all ten environments regardless of campaign progress. Use the arrows or the map dropdown to preview a location before starting or after a run. The first map is labeled Sunny Farm. A retry keeps the same map, and the last choice is saved in the current browser. Weather, vehicles, searchlights and the Area 51 strike remain active. Hits including strikes cost four seconds. The gold time ring remains campaign-only. Each map has a separate best score from this update onward, while Stats retains your overall Survival best.
 
 
 | Level | Cows | Seconds | Patrols | Hit penalty |
@@ -112,6 +128,6 @@ Run `node smoke.cjs` and open test.html in a fresh browser profile. Run `testCam
 
 ## Rendering performance
 
-The renderer batches animated parts by geometry and skips offscreen farm tiles. Small bulbs and distant scenery use simpler meshes. Snow uses 260 particles. The drawing buffer has a pixel budget and steps down under sustained load, while the interface remains at native resolution. Reload to reset the automatic resolution scale. Simulation updates are split into short steps and discard time beyond 100 ms in a single stalled frame to limit sudden jumps. On very slow devices this can slow the game clock.
+The renderer batches animated parts by geometry and skips offscreen farm tiles. The drawing buffer has a pixel budget and steps down under sustained load, while the interface remains at native resolution. Reload to reset the automatic resolution scale. Simulation updates are split into short steps and discard time beyond 100 ms in a single stalled frame to limit sudden jumps. On very slow devices this can slow the game clock.
 
 Run `npm test` after installing dependencies to check enemy logic, environment rules and visibility when the camera moves.

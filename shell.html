@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist v1.5 Garage</title>
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist v1.6</title>
 <style>
 body{margin:0;overflow:hidden;background:#ffbb92;color:#fff8db;text-align:center;font:bold 17px system-ui;touch-action:none;user-select:none}
 canvas{display:block}main{z-index:1;position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 4px #39173688}
@@ -93,23 +93,12 @@ h1{margin-top:max(60px,7vh)}
 @media(max-height:500px){#danger{position:absolute;top:51px;left:var(--left);font-size:11px}#pointsBox{margin-left:var(--left)}}
 #weather{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);color:#fff7cd;background:#65243de8;border-radius:16px;padding:6px 10px;font-size:13px;max-width:38%}
 
-h1{color:#fffbee;text-shadow:0 4px #c81935,0 8px #711833;-webkit-text-stroke:2px #81192f;font-size:clamp(38px,8vw,100px)}
-h1 span{color:#ffd668}
-#switchMode,#profile,#info,#tips,#record,#result,#sound,#levels button,#stats,#score,#pointsBox{background:#103c35f5}
-#levels button[aria-pressed=true],#go,#pause{background:#c61a39;color:#fffbed;box-shadow:0 3px #76162b}
-#levels button:disabled{color:#c8d6d2;background:#355351}
-#levels button[aria-pressed=true]{border-color:#fff3be}
-#go:hover,#pause:hover{background:#a41431}
-#profile{color:#ffdf8e}
-#menu h1 span:after{content:'CHRISTMAS EDITION';display:block;font:900 clamp(10px,1.3vw,16px) system-ui;letter-spacing:.22em;background:#105343;color:#fff1cf;-webkit-text-stroke:0;text-shadow:none;margin:11px auto 0;width:fit-content;border-radius:16px;padding:4px 16px;transform:rotate(4deg)}
-@media(max-height:560px){h1{font-size:34px}#menu h1 span:after{margin-top:5px;font-size:9px;padding:2px 10px}}
-@media(max-height:355px){#menu h1 span:after{display:none}}
 
 #mapPicker:not([hidden]){display:flex;justify-content:center;align-items:center;gap:6px;margin:4px auto;pointer-events:auto}
-#mapPicker button,#mapSelect{background:#103c35;color:#ffedb3;border:1px solid #ffdf89;border-radius:24px;height:42px;box-shadow:none;font:bold 15px system-ui;margin:0;cursor:pointer}
+#mapPicker button,#mapSelect{background:#182e4c;color:#ffedb3;border:1px solid #ffdf89;border-radius:24px;height:42px;box-shadow:none;font:bold 15px system-ui;margin:0;cursor:pointer}
 #mapPicker button{width:42px;font-size:23px;padding:0;line-height:1}
 #mapSelect{padding:0 10px;max-width:65vw}
-#mapPicker button:hover{background:#a62135}
+#mapPicker button:hover{background:#335277}
 @media(max-height:480px){#mapPicker button,#mapSelect{height:32px;font-size:13px}#mapPicker button{font-size:20px}}
 
 #garageBtn{background:#132e32;color:#ffda62;font-weight:800;font-size:13px;box-shadow:0 2px #07171b;padding:9px 14px;position:fixed;top:max(9px,env(safe-area-inset-top));left:var(--left);margin:0}
@@ -150,6 +139,65 @@ h1 span{color:#ffd668}
 #strip article{width:96px;margin:0 3px;box-sizing:border-box;border-bottom:3px solid var(--tier);background:linear-gradient(#142335, color-mix(in srgb,var(--tier) 36%,#0d1427));font:bold 12px system-ui;color:white;padding:6px 0;border-radius:5px}
 #strip svg{display:block;width:84px;margin:auto}
 #strip .winner{outline:2px solid var(--tier);outline-offset:-2px}
+#menu{position:absolute;inset:0;background:linear-gradient(180deg,#10193575,transparent 36%,#09193452)}
+#bar{position:absolute;top:max(9px,env(safe-area-inset-top));left:var(--left);right:calc(var(--right) + 48px);display:flex;align-items:center;gap:7px;z-index:2}
+#bar button,#bar #garageBtn,#menu #profile,#menu #switchMode,#full{position:static;transform:none;border:1px solid #ffffff30;color:#f5fbff;background:#101e39f5;box-shadow:0 3px #09112765;padding:10px 14px;border-radius:14px;font:750 14px system-ui;margin:0}
+#bar #pilotBtn{margin-right:auto;max-width:32%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:#88ffe1}
+#bar #garageBtn span{color:#ffda61}
+#full{position:fixed;padding:0}
+#menu h1{position:absolute;top:18%;left:0;width:49%;font-size:min(6.6vw,12vh);margin:0;line-height:1.1;letter-spacing:-.065em;-webkit-text-stroke:1px #17204a;text-shadow:0 4px #26315a,0 7px #141c40}
+#menu h1 span:after{display:none}
+#menu section{box-sizing:border-box;width:min(46%,535px);bottom:auto;top:53%;transform:translateY(-50%);right:5%;padding:clamp(12px,2vw,26px);border:1px solid #b5e7ff4d;border-radius:26px;background:linear-gradient(150deg,#182e4cf7,#0d172ff5);box-shadow:0 18px 45px #07122647;max-height:calc(100dvh - 84px);overflow:auto;pointer-events:auto;touch-action:pan-y;text-shadow:none}
+#menu section br{display:none}
+#menu #record,#menu #result,#menu #info,#menu #tips{color:#b8d3e9;max-width:none;width:auto;display:block;background:none;padding:0;margin:7px auto;font:600 13px/1.4 system-ui;white-space:normal}
+#menu #record{color:#89f6d9}
+#menu #info{font-size:clamp(14px,1.65vw,20px);color:white;margin:14px auto}
+#menu #levels{grid-template-columns:repeat(5,1fr);width:100%;max-width:none;gap:6px;margin:14px auto}
+#menu #levels button{border-radius:11px;background:#335277;color:#fcfaff;font-weight:850;min-height:36px}
+#menu #levels button:disabled{color:#89a0b9;background:#ffffff0e}
+#menu #levels button[aria-pressed=true]{background:#68f5d2;color:#112540;border-color:#b0ffeb;box-shadow:none}
+#menu #go{display:block;width:100%;background:#ffdc57;color:#22203a;border-radius:14px;box-shadow:0 4px #cb8935;font:950 16px system-ui;margin:10px 0 14px;padding:13px}
+#menu #profile,#menu #switchMode{background:#243957;margin:0 3px}
+#modeLine{display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.13em;font-size:11px;color:#92aeca;margin-bottom:12px}
+#menu button:hover,.sheet button:hover{filter:brightness(1.15)}
+.sheet{pointer-events:auto;touch-action:pan-y;color:white;background:linear-gradient(145deg,#19375a,#0c152c);border:1px solid #6f8ca8;border-radius:22px;width:min(500px,94vw);padding:18px;box-sizing:border-box;max-height:94dvh;overflow:auto;text-shadow:none;font:600 14px system-ui}
+.sheet::backdrop{background:#050c21b8}
+.sheet header,.sheet label,.sheet .line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+.sheet header{font-size:21px;font-weight:900;margin:0 0 14px}
+.sheet button,.sheet select,.sheet input:not([type=checkbox]){font:750 14px system-ui;max-width:55%;border-radius:10px;padding:9px;box-shadow:none;margin:0}
+.sheet select,.sheet input:not([type=checkbox]),.sheet button.secondary{background:#263e60;border:1px solid #7594b3;color:white}
+.sheet small{color:#b5cde3;font-size:13px;line-height:1.5}
+.sheet progress{width:100%;height:14px;accent-color:#5af2cb}
+#fleet{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px auto}
+#fleet button{max-width:none;font-size:11px;padding:8px 1px;color:white;background:#13223c;border:1px solid #ffffff1c;border-bottom:3px solid var(--rarity)}
+#fleet button[aria-pressed=true]{outline:2px solid #75f9dc}
+#fleet i{display:block;width:35px;height:14px;border-radius:50%;background:var(--paint);box-shadow:0 3px var(--trim);margin:4px auto 9px}
+#fleet .locked i{filter:brightness(.18)}
+#model{width:100%;height:clamp(130px,28vh,210px);touch-action:none;cursor:grab;background:radial-gradient(ellipse,#426686,#121f39);border-radius:16px}
+#model.mask{filter:brightness(.32) grayscale(1)}
+#inventory{width:min(560px,95vw)}
+#menu #bar button[hidden],#menu #levels[hidden]{display:none}
+@media(max-aspect-ratio:1/1){
+ #menu h1{width:100%;top:10%;font-size:min(12vw,7vh)}
+ #menu section{width:min(94%,520px);top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);max-height:55dvh}
+ #menu #tips{font-size:11px}
+}
+@media(max-width:620px){
+ #bar{gap:3px;right:44px;left:5px}
+ #bar button,#bar #garageBtn{padding:9px 6px;font-size:11px}
+ #bar #pilotBtn{max-width:24%}
+ #full{width:33px;height:35px;right:5px}
+ #fleet{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-height:570px){
+ #menu section{right:2%;width:49%;top:56%;max-height:calc(100dvh - 61px);padding:10px}
+ #menu #tips{display:none}
+ #menu #levels,#menu #record,#menu #result,#menu #info,#modeLine{margin:4px auto;font-size:12px}
+ #menu #levels button{min-height:29px;padding:3px}
+ #menu #go,#menu #profile,#menu #switchMode{font-size:12px;padding:7px}
+ #menu #go{margin:6px auto 9px}
+ #bar button,#bar #garageBtn{padding:7px 9px;font-size:12px}
+}
 </style>
 <main><div id="hud" hidden><div id="bar"><aside id="score"></aside><button id="pause">Pause</button></div>
 <div id="count" hidden></div><div id="meter" hidden><div id="fill"></div></div><div id="pointsBox"><b id="points"></b><span id="loot"></span><div id="chain"></div></div><div id="weather" hidden></div><div id="danger" hidden></div><div id="notice" hidden></div><div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
@@ -157,11 +205,11 @@ h1 span{color:#ffd668}
 <circle cx="24" cy="24" r="22" fill="#32203e" fill-opacity=".83" stroke="#fff6ce" stroke-opacity=".6" stroke-width="1.5"/>
 <path d="M12 11 Q11 9 14 10 L39 22 Q42 24 39 26 L14 38 Q11 39 12 37 L18 24Z" fill="#ffdc39" stroke="#fff0a6" stroke-linejoin="round" stroke-width="1.6"/>
 </svg></div></div>
-<div id="menu"><button id="garageBtn">Garage · <span id="bank"></span> coins</button><div id="sound"><span id="loadout"></span> <label><input type="checkbox" id="music" checked>Music</label><label><input type="checkbox" id="effects" checked>Sound FX</label></div><h1 id="title">MOO <span>HEIST</span></h1><section><div id="record"></div><div id="result"></div><div id="mapPicker" hidden>
+<div id="menu"><nav id="bar"><button id="pilotBtn"></button><button id="garageBtn">Garage · <span title="Coins" id="bank"></span></button><button id="locker">Inventory</button><button id="prefs">Settings</button></nav><h1 id="title">MOO <span>HEIST</span></h1><section><div id="modeLine"><b id="modeName"></b><span id="loadout"></span></div><div id="record"></div><div id="result"></div><div id="mapPicker" hidden>
 <button id="prevMap" aria-label="Previous environment">‹</button>
 <select id="mapSelect" aria-label="Survival environment"></select>
 <button id="nextMap" aria-label="Next environment">›</button>
-</div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="switchMode">Endless Survival</button><button id="go">START HEIST</button><button id="profile">Stats</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button><dialog id="stats"><h2>Flight log · <span id="tally"></span></h2><div id="totals"></div><div id="medals"></div><footer>Red hunters chase you. Purple interceptors cut ahead. Teal guardians defend cows. Yellow warns of pursuit, white means active chase.<br><br>100 points per cow. Catch again within 4 seconds to build up to 5×. Hits break the chain. Campaign wins earn 10 points per full second left and 250 for a clean run.</footer><form method="dialog"><button>Close</button></form></dialog><dialog id="garage" aria-label="Ship garage"><header><b>Garage</b><span id="funds"></span><form method="dialog"><button>Done</button></form></header>
+</div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="switchMode">Endless Survival</button><button id="profile">Stats</button><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button><dialog id="stats"><h2>Flight log · <span id="tally"></span></h2><div id="totals"></div><div id="medals"></div><footer>Red hunters chase you. Purple interceptors cut ahead. Teal guardians defend cows. Yellow warns of pursuit, white means active chase.<br><br>100 points per cow. Catch again within 4 seconds to build up to 5×. Hits break the chain. Campaign wins earn 10 points per full second left and 250 for a clean run.</footer><form method="dialog"><button>Close</button></form></dialog><dialog id="garage" aria-label="Ship garage"><header><b>Garage</b><span id="funds"></span><form method="dialog"><button>Done</button></form></header>
 <nav><button id="partTab" aria-pressed="true">Upgrades</button><button id="paintTab" aria-pressed="false">Paint shop</button><button id="caseTab" aria-pressed="false">Cases</button></nav>
 <label><input id="classic" type="checkbox"> Classic mode · original ship stats</label>
 <small id="shopHint"></small><div id="crate" hidden>
@@ -171,5 +219,25 @@ h1 span{color:#ffd668}
 <button id="wear" hidden>Equip</button>
 <button id="skipRoll" hidden>Skip reveal</button><button id="openCase"></button><small id="need"></small>
 </div><div id="catalog"></div>
-<footer><small>Win a raid for 14–40 coins. Clean run +5, over 10s left +3. Survival pays 8 per 5 cows. Each token adds 2 at your next win or wave. Classic and Upgraded have separate level and map records.</small><small id="storage" hidden>Browser storage unavailable. Purchases last only this session.</small></footer></dialog></main>
+<footer><small>Win a raid for 14–40 coins. Clean run +5, over 10s left +3. Survival pays 8 per 5 cows. Each token adds 2 at your next win or wave. Classic and Upgraded have separate level and map records.</small><small id="storage" hidden>Browser storage unavailable. Purchases last only this session.</small></footer></dialog><dialog class="sheet" id="pilotSheet"><header>Pilot profile<button data-close>Done</button></header>
+<label>Call sign <input maxlength="16" id="callsign" autocomplete="off"></label>
+<h2 id="rank"></h2><progress max="200" id="xpBar"></progress><div id="xp"></div>
+<h3>Career missions</h3><div id="quests"></div><small>5 XP per cow · 30 per win · 15 extra for a clean win · 50 per achievement</small>
+</dialog>
+<dialog class="sheet" id="inventory"><header>Inventory <span id="owned"></span><button data-close>Done</button></header>
+<canvas width="600" height="300" id="model" aria-label="Drag to rotate the ship"></canvas>
+<div class="line"><b id="skinName"></b><button id="equip">Equip</button></div>
+<small id="skinInfo"></small><div id="fleet"></div></dialog>
+<dialog class="sheet" id="settings"><header>Settings<button data-close class="secondary">Close</button></header>
+<label>Farm theme<select id="theme"><option>Auto</option><option>Classic</option><option>Halloween</option><option>Cyberpunk</option><option>Midnight</option></select></label>
+<label>Graphics<select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label>
+<label>FPS limit<select id="fps"><option>30</option><option>60</option></select></label>
+<label>Particles<select id="particles"><option>Off</option><option>Light</option><option>Full</option></select></label>
+<label>Dynamic resolution<input id="adaptive" type="checkbox"></label>
+<label>Shadows<input id="shadows" type="checkbox"></label>
+<label>Reduce motion<input id="motion" type="checkbox"></label>
+<label>Battery saver · Low, 30 FPS, no particles<input id="saver" type="checkbox"></label>
+<label>Stick sensitivity <output id="gain"></output><input id="sensitivity" type="range" min="60" max="150" step="5"></label>
+<label><input type="checkbox" id="music" checked>Music</label><label><input type="checkbox" id="effects" checked>Sound FX</label>
+<small>Audio changes immediately. Apply restarts the game at the menu.</small><div class="line"><small id="saved"></small><button id="apply">Apply &amp; restart</button></div></dialog></main>
 <script>/*GAME*/</script></html>
