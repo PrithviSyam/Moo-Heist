@@ -78,7 +78,7 @@ Open Garage → Cases and spend 150 earned coins for one exclusive skin. Each op
 
 Campaign pays on victory. Levels 1–9 pay 14, 16, 18, 20, 22, 24, 26, 28 and 30 coins. Area 51 pays 40. Add 5 for a clean run and 3 for finishing with more than ten seconds left.
 
-Survival banks 8 coins every five captures. Each map has five single-use tokens worth 2 extra coins each. Tokens become permanent at the next wave boundary or campaign win. Ending a run early forfeits pending tokens. Already banked coins are safe. Capture points and combo multipliers only affect scores.
+Survival accrues 8 coins per five captures. Each map has five single-use tokens worth 2 extra coins each. Tokens count toward the next completed wave or campaign win. Survival pays completed waves only when the timer expires. Capture points and combo multipliers only affect scores.
 
 Open **Garage** before launch to improve cruising speed, tractor lift, beam radius and boost recovery. A shield cancels the first time penalty each round, even on level 10. The hit still breaks your combo and counts against a clean run. All 22 paint schemes are cosmetic.
 
@@ -113,7 +113,7 @@ Each level begins with a three-second countdown. The timer starts at GO. Finish 
 
 ## Music and effects
 
-Use the Music and Sound FX checkboxes before starting or while paused. The original Web Audio score accelerates in the last ten seconds. The menu remembers both settings. Capture progress appears above the craft. Reduced motion disables the boost trail, beam particles, screen shake and warning pulse.
+Use the Music and Sound FX checkboxes before starting. The original Web Audio score accelerates in the last ten seconds. The menu remembers both settings. Capture progress appears above the craft. Reduced motion disables the boost trail, beam particles, screen shake and warning pulse.
 
 ## Controls
 
@@ -123,6 +123,8 @@ Use the Music and Sound FX checkboxes before starting or while paused. The origi
 | Boost | Tap BOOST while steering | Space |
 | Pause | Tap Pause | Escape |
 | Fullscreen | Tap the top-right icon | Click the top-right icon |
+
+Press Escape or tap Pause during gameplay or the countdown. Resume continues the current attempt. Restart begins a fresh attempt in the same mode. Home returns to the main menu. Both Restart and Home discard all rewards, XP, mission progress and records from the current attempt, including completed Survival waves. Earlier earnings stay safe.
 
 Boost lasts 0.8 seconds and recharges five seconds after activation. The ring shows when it is ready again. Fullscreen and vibration depend on browser and device support.
 

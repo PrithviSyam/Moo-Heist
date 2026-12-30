@@ -374,6 +374,7 @@ function directTeam(dt,paint=true){
 let rawWallet;
 try{rawWallet=localStorage.getItem(walletKey)}catch{}
 const wallet=restore(rawWallet);
+let pending=0,runChain=0;
 let gear=loadout(wallet),earnedCoins=0,shieldLeft=0,blocked=false;
 function balance(){
  $('bank').textContent=wallet.coins;
@@ -387,7 +388,7 @@ function storeWallet(){
  }
 }
 function reward(value){
- value+=pending;pending=0;earnedCoins+=value;wallet.coins+=value;storeWallet();
+ value+=pending;pending=0;earnedCoins+=value;balance();
 }
 function configure(){
  gear=loadout(wallet);recharge=gear.recharge;shieldLeft=gear.shield;
@@ -534,7 +535,7 @@ function collect(){
   if(!token.visible)continue;
   token.rotation.y=elapsed*2.8+i;token.position.y=1+.16*Math.sin(elapsed*3+i);
   if(Math.hypot(token.position.x-ship.position.x,token.position.z-ship.position.z)<1.32){
-   token.visible=false;pending+=2;balance();announce(survival?'+2 · Bank at next wave':'+2 · Bank on victory');
+   token.visible=false;pending+=2;balance();announce(survival?'+2 · Complete this wave':'+2 · Bank on victory');
   }
  }
 }
@@ -655,10 +656,10 @@ function pointDisplay(){
 function addCapture(){
  combo=chainTime>0?Math.min(5,combo+1):1;chainTime=4;
  points+=100*combo;
- stats.cows++;stats.chain=Math.max(stats.chain,combo);
+ runChain=Math.max(runChain,combo);
  if(survival&&!special){
   time=Math.min(45,time+Math.max(1,3-.25*(wave-1)));
-  stats.herd=Math.max(stats.herd,score);
+
   if(score%5===0){
    reward(8);
    wave++;patrols.slice(0,stage.drones).forEach(assignRole);stage.speed=Math.min(1.95,1+.1*wave);
@@ -670,7 +671,7 @@ function addCapture(){
    announce('Wave '+wave+' · '+stage.drones+' drones');
   }
  }
- pointDisplay();track();
+ pointDisplay();
 }
 function replenish(c){
  // Pick an open patch away from the ship, towers and the rest of the herd.
@@ -708,7 +709,7 @@ function choose(i,endless=false,flight=null){
  $('missionBtn').hidden=false;
  $('payout').hidden=true;
  survival=endless;level=i;
- earnedCoins=pending=0;blocked=false;configure();tokens.forEach(placeToken);
+ runChain=earnedCoins=pending=0;blocked=false;configure();tokens.forEach(placeToken);
  refreshPilot();$('modeName').textContent=special?'Daily flight':survival?'Survival':'Campaign';
  for(const k of ['garageBtn','locker','prefs'])$(k).hidden=false;
  $('loadout').textContent=wallet.classic?'Classic':'Upgraded';
@@ -801,44 +802,65 @@ function showLevels(){
  if(focus&&!grid.hidden)grid.scrollTop=focus.offsetTop-grid.children[0].offsetTop-16;
 }
 function play(){
+ if($('breakMenu').open)$('breakMenu').close();
  audioStart();
  if(mode!=='paused'){countdown=3;cue('tick')}
  $('count').hidden=!countdown;$('count').textContent=Math.ceil(countdown);
  clearInput();last=performance.now();mode=countdown?'count':'play';$('menu').hidden=true;$('hud').hidden=false;
 }
+function cancelRun(restart){
+ if(mode!=='paused')return;
+ $('breakMenu').close();
+ if(restart){
+  choose(level,survival,special);
+  play();
+ }else {choose(previousLevel);$('menu').hidden=false;}
+}
+$('resumeRun').onclick=play;
+$('restartRun').onclick=()=>cancelRun(true);
+$('homeRun').onclick=()=>cancelRun(false);
+$('breakMenu').oncancel=e=>{e.preventDefault();play()};
 function stop(state){
- clearInput();mode=state;$('menu').hidden=false;$('hud').hidden=true;
- const paused=state==='paused',win=score>=stage.goal,final=level===stages.length-1;
- $('missionBtn').hidden=paused;
+ if(mode!=='play'&&mode!=='count')return;
+ clearInput();mode=state;$('hud').hidden=true;
  mix(false,0,false);
- for(const k of ['garageBtn','locker','prefs'])$(k).hidden=paused;
- if(!paused){
-  cue(win?'win':'loss');if(!survival)record(win);
-  if(!special)settle(win);
-  else{$('result').textContent=points+' pts';track()}
-  const payout=finish(wallet,{win,hits,cows:score,elapsed,points,survival:survival&&!special,special:special?.day},pilot(stats,earned().length).level);
-  earnedCoins+=payout.coins;storeWallet();
-  flash(payout.notes);
-  refreshPilot();
- }else $('result').textContent=points+' pts · Best '+(stats.high[boardKey()]||0);
- $('result').textContent+=' · +'+earnedCoins+' coins'+(paused&&pending?' · '+pending+' pending':'');
+ if(state==='paused'){
+  $('pauseMap').textContent=(special?'Daily flight':survival?'Survival · Wave '+wave:'Level '+(level+1))+' · '+mapLabel(arena);
+  $('pauseProgress').textContent=score+' cows · '+points+' pts · '+Math.ceil(time)+'s left';
+  $('breakMenu').showModal();
+  return;
+ }
+ $('menu').hidden=false;
+ const win=score>=stage.goal,final=level===stages.length-1;
+ // Only a natural finish can transfer provisional captures and coins to the save.
+ stats.cows+=score;stats.chain=Math.max(stats.chain,runChain);
+ if(survival&&!special)stats.herd=Math.max(stats.herd,score);
+ cue(win?'win':'loss');if(!survival)record(win);
+ if(!special)settle(win);
+ else{$('result').textContent=points+' pts';track()}
+ wallet.coins+=earnedCoins;
+ const payout=finish(wallet,{win,hits,cows:score,elapsed,points,survival:survival&&!special,special:special?.day},pilot(stats,earned().length).level);
+ earnedCoins+=payout.coins;storeWallet();
+ flash(payout.notes);
+ refreshPilot();
+ $('result').textContent+=' · +'+earnedCoins+' coins';
  if(special){
-  $('title').textContent=paused?'PAUSED':win?'FLIGHT CLEAR':'TIME’S UP';
+  $('title').textContent=win?'FLIGHT CLEAR':'TIME’S UP';
   $('info').textContent=score+' / '+stage.goal+' cows · '+mapLabel(special.map);
   $('record').textContent='Daily flight';
   $('tips').textContent='First clear each day earns 8 coins';
-  $('go').textContent=paused?'RESUME':'FLY AGAIN';
-  $('go').onclick=paused?play:startFlight;
+  $('go').textContent='FLY AGAIN';
+  $('go').onclick=startFlight;
   return;
  }
  if(survival){
-  $('mapPicker').hidden=paused;
-  $('title').textContent=paused?'PAUSED':'TIME’S UP';
+  $('mapPicker').hidden=false;
+  $('title').textContent='TIME’S UP';
   $('info').textContent=mapLabel(survivalMap)+' · Wave '+wave+' · '+score+' cows · '+elapsed.toFixed(1)+'s flown';
   $('record').textContent='Longest flight · '+stats.longest.toFixed(1)+'s';
-  $('tips').textContent=paused?'Switching modes ends this run':'Catch another cow within 4s to build your combo';
-  $('go').textContent=paused?'RESUME':'TRY AGAIN';
-  $('go').onclick=paused?play:()=>{choose(7,true);play()};
+  $('tips').textContent='Catch another cow within 4s to build your combo';
+  $('go').textContent='TRY AGAIN';
+  $('go').onclick=()=>{choose(7,true);play()};
   return;
  }
  if(win){
@@ -846,11 +868,11 @@ function stop(state){
   try{localStorage.setItem(saveKey,cleared)}catch{}
  }
  showLevels();
- $('title').textContent=paused?'PAUSED':win?(final?'HERD LEGEND!':'LEVEL CLEAR'):stage.cost===Infinity&&stun?'HIT!':'TIME’S UP';
+ $('title').textContent=win?(final?'HERD LEGEND!':'LEVEL CLEAR'):stage.cost===Infinity&&stun?'HIT!':'TIME’S UP';
  $('info').textContent=maps[level][0]+' · '+score+' / '+stage.goal+' cows · '+Math.ceil(time)+'s left';
- $('tips').textContent=paused?'Choosing a level restarts the round':win?(final?'All twenty worlds cleared. Replay any level.':'Next · '+maps[level+1][0]+' · '+maps[level+1][1]):'Follow the yellow arrow and brake over a cow.';
- $('go').textContent=paused?'RESUME':win&&!final?'NEXT LEVEL':win?'REPLAY FINAL':'TRY AGAIN';
- $('go').onclick=paused?play:()=>{choose(win&&!final?level+1:level);play()};
+ $('tips').textContent=win?(final?'All twenty worlds cleared. Replay any level.':'Next · '+maps[level+1][0]+' · '+maps[level+1][1]):'Follow the yellow arrow and brake over a cow.';
+ $('go').textContent=win&&!final?'NEXT LEVEL':win?'REPLAY FINAL':'TRY AGAIN';
+ $('go').onclick=()=>{choose(win&&!final?level+1:level);play()};
 }
 choose(Math.min(cleared,stages.length-1));
 $('pause').onclick=()=>stop('paused');
@@ -863,7 +885,7 @@ onkeydown=e=>{
  }
  if(mode==='play' && keyName(e)?.startsWith('Arrow'))e.preventDefault();
  if(e.code==='Escape'&&!e.repeat){
-  if(mode==='play'||mode==='count')stop('paused');else if(mode==='paused')play();
+  if(mode==='play'||mode==='count'){e.preventDefault();stop('paused');return}
  }
  keys.add(keyName(e));
 };

@@ -4,6 +4,29 @@ const source=fs.readFileSync('game.js','utf8')+`
 window.testCampaign=()=>{
  const check=(value)=>{if(!value)throw Error('campaign check failed at '+level+' '+mode)};
  check($('levels').children[1].disabled);
+ const prior=()=>JSON.stringify([stats,wallet,cleared,localStorage.getItem(walletKey),localStorage.getItem('moo-competition-1')]);
+ for(const action of ['restartRun','homeRun']){
+  for(const kind of ['campaign','survival','daily']){
+   choose(0);
+   if(kind==='daily')startFlight();
+   else{if(kind==='survival')choose(7,true);play()}
+   advanceCount(3);
+   const initial=prior(),map=arena,flight=special;
+   if(!special){ship.position.copy(tokens[0].position);collect()}
+   for(let n=0;n<5;n++){score++;addCapture()}
+   if(kind==='survival')check(earnedCoins===10);
+   check(initial===prior());
+   $('pause').click();check($('breakMenu').open);
+   $('resumeRun').click();check(mode==='play'&&score===5);
+   stop('paused');$(action).click();
+   check(!score&&!earnedCoins&&!pending&&initial===prior());
+   if(action==='restartRun'){
+    check(mode==='count'&&arena===map&&special===flight&&time===stage.seconds);
+    stop('paused');$('homeRun').click();
+   }
+   check(!$('menu').hidden&&mode==='intro'&&!survival&&!$('breakMenu').open);
+  }
+ }
  for(let i=0;i<20;i++){
   const attempts=[];
   for(let trial=0;trial<12;trial++){
@@ -84,7 +107,7 @@ window.testCampaign=()=>{
  ship.position.copy(tokens[0].position);collect();collect();
  for(score=1;score<=4;score++)addCapture();
  check(wallet.coins===startingBalance&&pending===2);
- addCapture();check(wallet.coins===startingBalance+10&&!pending);
+ addCapture();check(wallet.coins===startingBalance&&earnedCoins===10&&!pending);
  ship.position.set(0,0,0);collect(90);check(!tokens[0].visible);
  choose(0);
  const savedWallet=JSON.stringify(wallet);

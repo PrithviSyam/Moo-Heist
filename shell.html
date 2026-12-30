@@ -222,6 +222,15 @@ h1{margin-top:max(60px,7vh)}
 #menu #levels{max-height:224px;overflow:auto;touch-action:pan-y}
 @media(max-height:570px){#menu #levels{max-height:76px}}
 #weather{max-width:62%;bottom:16%;font-size:12px}
+#breakMenu{width:min(390px,92vw);text-align:center;padding:24px}
+#pauseMap{color:#77f4d4;font:800 12px system-ui;text-transform:uppercase;letter-spacing:.08em}
+#pauseTitle{font:950 34px system-ui;margin:6px auto}
+#pauseProgress{color:#cdf;margin-bottom:18px}
+#breakMenu button{width:100%;max-width:none;min-height:44px;font-size:15px}
+#breakMenu button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.breakActions{display:flex;gap:9px;margin:10px 0 14px}
+#breakMenu small{display:block}
+@media(max-height:400px){#breakMenu{padding:12px 18px}#pauseTitle{font-size:24px;margin:1px}#pauseProgress{margin-bottom:8px}.breakActions{margin:6px 0}}
 </style>
 <main><div id="hud" hidden><div id="bar"><aside id="score"></aside><button id="pause">Pause</button></div>
 <div id="count" hidden></div><div id="meter" hidden><div id="fill"></div></div><div id="pointsBox"><b id="points"></b><span id="loot"></span><div id="chain"></div></div><div id="weather" hidden></div><div id="danger" hidden></div><div id="notice" hidden></div><div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
@@ -270,5 +279,11 @@ h1{margin-top:max(60px,7vh)}
 <div class="line"><b id="routePay"></b><button id="launch">Fly now</button></div></div>
 <div id="jobs"></div><small>Rewards bank automatically after a run. Daily goals reset at local midnight, weekly goals on Monday.</small>
 <div class="line"><b id="tidal"></b><button id="cabinet">Medals</button></div>
-<div id="claimed" role="status"></div></dialog></main>
+<div id="claimed" role="status"></div></dialog><dialog class="sheet" id="breakMenu" aria-labelledby="pauseTitle" aria-describedby="forfeit">
+<div id="pauseMap"></div><h2 id="pauseTitle">Paused</h2>
+<div id="pauseProgress"></div>
+<button id="resumeRun" autofocus>Resume</button>
+<div class="breakActions"><button id="restartRun" class="secondary">Restart</button><button id="homeRun" class="secondary">Home</button></div>
+<small id="forfeit">Restart or Home cancels this run. You’ll lose its coins, XP and mission progress.</small>
+</dialog></main>
 <script>/*GAME*/</script></html>
