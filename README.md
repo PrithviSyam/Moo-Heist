@@ -1,10 +1,22 @@
-# Moo Heist v1.6.0 · UI & Player Progression
+# Moo Heist v1.7.0 · Daily Flights and Rewards
 
 Pilot a UFO across ten timed 3D raids. Steal cows, dodge patrol drones and clear the final farm in 26 seconds without taking a hit.
 
 ![Moo Heist on the farm](preview.png)
 
 Open **index.html** in a WebGL 2 browser. This build works offline.
+
+## Missions and daily flights
+
+Open **Missions** from the lobby. Claim a daily check-in of 2, 3, 4, 5, 6, 7 or 10 coins. The cycle repeats after seven consecutive days. Missing a day resets the cycle. A check-in is optional and never required to fly.
+
+Three daily missions award 3, 4 and 5 coins. Three weekly challenges pay 15, 15 and 20. Finish runs to bank progress. Only campaign wins count for raid goals. Survival time and captures accumulate across completed Survival runs. Daily flights count toward general points and capture goals. Daily goals refresh at local midnight and weekly goals refresh on Monday. Rewards are credited once per objective.
+
+**Daily flight** sets a map, target of 6–8 cows and a 32–38 second clock. Two drones patrol the map. Hits cost four seconds. Captures add no time and no tokens spawn. The first clear each day pays 8 coins. Finish before midnight to qualify. Replay for practice without changing campaign unlocks or Survival records.
+
+**Tidal** unlocks after victories on three different daily flights. **Sunburst** unlocks at pilot level 10. Each level above 1 awards 3 coins once. Returning pilots get credit for existing levels after their first finished run. Equip these finishes in Inventory. Neither changes case odds. Stats opens the medal cabinet.
+
+All progress uses local browser storage and the device clock. Use the same browser and site for continuity. A downloaded HTML file can have a separate save from GitHub Pages.
 
 ## Pilot profile and inventory
 

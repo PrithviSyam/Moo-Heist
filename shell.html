@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist v1.6</title>
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moo Heist v1.7</title>
 <style>
 body{margin:0;overflow:hidden;background:#ffbb92;color:#fff8db;text-align:center;font:bold 17px system-ui;touch-action:none;user-select:none}
 canvas{display:block}main{z-index:1;position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 4px #39173688}
@@ -198,6 +198,26 @@ h1{margin-top:max(60px,7vh)}
  #menu #go{margin:6px auto 9px}
  #bar button,#bar #garageBtn{padding:7px 9px;font-size:12px}
 }
+#menu #missionBtn{background:#69f4d3;color:#10293b;margin:0 2px;font:850 13px system-ui;padding:10px;border-radius:12px;box-shadow:none}
+#missionBtn.ready:after{content:"";display:inline-block;margin-left:5px;border-radius:50%;background:#ec405b;width:8px;height:8px}
+#weekStrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#weekStrip div{padding:8px 0;border-radius:9px;background:#101d35;color:#ffdc66}
+#weekStrip small{display:block;font-size:10px}
+#weekStrip .past{background:#245057}
+#weekStrip .today{outline:2px solid #68f5d2}
+#routeCard{margin:14px 0;padding:14px;text-align:left;background:radial-gradient(ellipse at 105% 0,#377c86,transparent 68%),#101b37;border:1px solid #60ffe057;border-radius:16px}
+#routeCard small,#claimed,#routePay,#jobs span{color:#7ff9d9}
+#routeCard h2{margin:4px 0}
+#jobs{text-align:left}
+#jobs h3{margin:13px 0 4px}
+#jobs progress{display:block;height:7px;margin-bottom:10px}
+#jobs .line{font-size:13px;margin:5px 0}
+#jobs span{white-space:nowrap}
+#payout{padding:10px;font-size:13px;color:#ffe78c;background:#ffffff10;border-radius:10px;margin-bottom:8px}
+#missions header{position:sticky;top:-18px;background:#182e4c;padding:7px 0;z-index:3}
+#claimed{position:sticky;bottom:0;background:#102038;border-radius:10px}
+#claimed:not(:empty){padding:8px}
+@media(max-width:450px),(max-height:560px){#menu #missionBtn,#menu #switchMode,#menu #profile{padding:9px 6px;font-size:11px;margin:0 2px}}
 </style>
 <main><div id="hud" hidden><div id="bar"><aside id="score"></aside><button id="pause">Pause</button></div>
 <div id="count" hidden></div><div id="meter" hidden><div id="fill"></div></div><div id="pointsBox"><b id="points"></b><span id="loot"></span><div id="chain"></div></div><div id="weather" hidden></div><div id="danger" hidden></div><div id="notice" hidden></div><div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
@@ -205,11 +225,11 @@ h1{margin-top:max(60px,7vh)}
 <circle cx="24" cy="24" r="22" fill="#32203e" fill-opacity=".83" stroke="#fff6ce" stroke-opacity=".6" stroke-width="1.5"/>
 <path d="M12 11 Q11 9 14 10 L39 22 Q42 24 39 26 L14 38 Q11 39 12 37 L18 24Z" fill="#ffdc39" stroke="#fff0a6" stroke-linejoin="round" stroke-width="1.6"/>
 </svg></div></div>
-<div id="menu"><nav id="bar"><button id="pilotBtn"></button><button id="garageBtn">Garage · <span title="Coins" id="bank"></span></button><button id="locker">Inventory</button><button id="prefs">Settings</button></nav><h1 id="title">MOO <span>HEIST</span></h1><section><div id="modeLine"><b id="modeName"></b><span id="loadout"></span></div><div id="record"></div><div id="result"></div><div id="mapPicker" hidden>
+<div id="menu"><nav id="bar"><button id="pilotBtn"></button><button id="garageBtn">Garage · <span title="Coins" id="bank"></span></button><button id="locker">Inventory</button><button id="prefs">Settings</button></nav><h1 id="title">MOO <span>HEIST</span></h1><section><div id="payout" role="status" hidden></div><div id="modeLine"><b id="modeName"></b><span id="loadout"></span></div><div id="record"></div><div id="result"></div><div id="mapPicker" hidden>
 <button id="prevMap" aria-label="Previous environment">‹</button>
 <select id="mapSelect" aria-label="Survival environment"></select>
 <button id="nextMap" aria-label="Next environment">›</button>
-</div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="switchMode">Endless Survival</button><button id="profile">Stats</button><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button><dialog id="stats"><h2>Flight log · <span id="tally"></span></h2><div id="totals"></div><div id="medals"></div><footer>Red hunters chase you. Purple interceptors cut ahead. Teal guardians defend cows. Yellow warns of pursuit, white means active chase.<br><br>100 points per cow. Catch again within 4 seconds to build up to 5×. Hits break the chain. Campaign wins earn 10 points per full second left and 250 for a clean run.</footer><form method="dialog"><button>Close</button></form></dialog><dialog id="garage" aria-label="Ship garage"><header><b>Garage</b><span id="funds"></span><form method="dialog"><button>Done</button></form></header>
+</div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="switchMode">Endless Survival</button><button id="missionBtn">Missions</button><button id="profile">Stats</button><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button><dialog id="stats"><h2>Medal cabinet · <span id="tally"></span></h2><div id="totals"></div><div id="medals"></div><footer>Red hunters chase you. Purple interceptors cut ahead. Teal guardians defend cows. Yellow warns of pursuit, white means active chase.<br><br>100 points per cow. Catch again within 4 seconds to build up to 5×. Hits break the chain. Campaign wins earn 10 points per full second left and 250 for a clean run.</footer><form method="dialog"><button>Close</button></form></dialog><dialog id="garage" aria-label="Ship garage"><header><b>Garage</b><span id="funds"></span><form method="dialog"><button>Done</button></form></header>
 <nav><button id="partTab" aria-pressed="true">Upgrades</button><button id="paintTab" aria-pressed="false">Paint shop</button><button id="caseTab" aria-pressed="false">Cases</button></nav>
 <label><input id="classic" type="checkbox"> Classic mode · original ship stats</label>
 <small id="shopHint"></small><div id="crate" hidden>
@@ -239,5 +259,12 @@ h1{margin-top:max(60px,7vh)}
 <label>Battery saver · Low, 30 FPS, no particles<input id="saver" type="checkbox"></label>
 <label>Stick sensitivity <output id="gain"></output><input id="sensitivity" type="range" min="60" max="150" step="5"></label>
 <label><input type="checkbox" id="music" checked>Music</label><label><input type="checkbox" id="effects" checked>Sound FX</label>
-<small>Audio changes immediately. Apply restarts the game at the menu.</small><div class="line"><small id="saved"></small><button id="apply">Apply &amp; restart</button></div></dialog></main>
+<small>Audio changes immediately. Apply restarts the game at the menu.</small><div class="line"><small id="saved"></small><button id="apply">Apply &amp; restart</button></div></dialog><dialog id="missions" class="sheet"><header>Flight board<button data-close>Done</button></header>
+<div class="line"><b id="streak"></b><button id="claim"></button></div>
+<div id="weekStrip"></div>
+<div id="routeCard"><small>DAILY FLIGHT</small><h2 id="destination"></h2><div id="conditions"></div>
+<div class="line"><b id="routePay"></b><button id="launch">Fly now</button></div></div>
+<div id="jobs"></div><small>Rewards bank automatically after a run. Daily goals reset at local midnight, weekly goals on Monday.</small>
+<div class="line"><b id="tidal"></b><button id="cabinet">Medals</button></div>
+<div id="claimed" role="status"></div></dialog></main>
 <script>/*GAME*/</script></html>

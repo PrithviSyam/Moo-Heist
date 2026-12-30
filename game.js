@@ -1,4 +1,5 @@
-import {openCase,casePrice,drawSkin,caseStart,complete,walletKey,restore,buy,loadout,bonus,parts,paints} from './garage.mjs';
+import {dayKey,board,tasks,checkIn,finish,route,gifts} from './missions.mjs';
+import {exclusive,openCase,casePrice,drawSkin,caseStart,complete,walletKey,restore,buy,loadout,bonus,parts,paints} from './garage.mjs';
 import {batchActors,batchFarm,resolution} from './rendering.mjs';
 import {maps,towers,landscapes} from './worlds.mjs';
 import {brain,think,steer,disengage} from './enemies.mjs';
@@ -312,7 +313,7 @@ function reward(value){
 }
 function configure(){
  gear=loadout(wallet);recharge=gear.recharge;shieldLeft=gear.shield;
- halo.visible=wallet.skin===paints.length-1;
+ halo.visible=wallet.skin===caseStart+4;
  const paint=paints[wallet.skin];
  hull.material.color.setHex(paint[1]);rim.material.color.setHex(paint[2]);
  lamps.forEach((lamp,i)=>lamp.material.color.setHex(i%2?paint[3]:0xffda3e));
@@ -346,7 +347,7 @@ function shopRows(){
  $('classic').checked=wallet.classic;
  $('shopHint').textContent=cases?'One skin per case. Fixed odds on every opening. Duplicates stack in your collection. No refunds.':skins?'Paint changes the hull, rim and lights. No speed advantage.':'Each purchase activates Upgraded mode. Classic keeps your purchases stored.';
  (skins?paints:parts).forEach((item,i)=>{
-  if(cases&&i<caseStart)return;
+  if(i>=exclusive||cases&&i<caseStart)return;
   const row=document.createElement('div'),desc=document.createElement('div'),name=document.createElement('b'),detail=document.createElement('small'),button=document.createElement('button');
   const owned=skins&&wallet.owned.includes(i),tier=wallet.levels[i];
   const cost=skins?item[4]:item[2][tier];
@@ -431,7 +432,7 @@ $('classic').onchange=()=>{
  wallet.classic=$('classic').checked;storeWallet();configure();
 };
 $('garageBtn').onclick=()=>{shopRows();$('garage').showModal()};
-$('garage').onclose=()=>{spin?.finish();choose(level,survival)};
+$('garage').onclose=()=>{spin?.finish();choose(level,survival,special)};
 const tokens=[];
 const coinMesh=new T.CylinderGeometry(.43,.43,.14,14);
 for(let j=0;j<5;j++){
@@ -527,6 +528,7 @@ function advanceCount(dt){
  if(!countdown)mode='play';
 }
 
+let special=null;
 let survival=false,points=0,combo=0,chainTime=0,wave=1,previousLevel=0;
 let before=[],noticeTime=0;
 const selectionKey='moo-survival-map-v1';
@@ -571,7 +573,7 @@ function addCapture(){
  combo=chainTime>0?Math.min(5,combo+1):1;chainTime=4;
  points+=100*combo;
  stats.cows++;stats.chain=Math.max(stats.chain,combo);
- if(survival){
+ if(survival&&!special){
   time=Math.min(45,time+Math.max(1,3-.25*(wave-1)));
   stats.herd=Math.max(stats.herd,score);
   if(score%5===0){
@@ -618,26 +620,33 @@ $('switchMode').onclick=()=>choose(survival?previousLevel:7,!survival);
 
 const worldMap=landscapes({scene,group,box,ball,shape,cone,reduced:reduced||options.particles==="Off"});
 let bearing=null;
-function choose(i,endless=false){
+function choose(i,endless=false,flight=null){
+ special=flight;
+ $('missionBtn').hidden=false;
+ $('payout').hidden=true;
  survival=endless;level=i;
  earnedCoins=pending=0;blocked=false;configure();tokens.forEach(placeToken);
- refreshPilot();$('modeName').textContent=survival?'Survival':'Campaign';
+ refreshPilot();$('modeName').textContent=special?'Daily flight':survival?'Survival':'Campaign';
  for(const k of ['garageBtn','locker','prefs'])$(k).hidden=false;
  $('loadout').textContent=wallet.classic?'Classic':'Upgraded';
  if(!survival)previousLevel=i;
  points=combo=chainTime=noticeTime=0;wave=1;before=earned();pointDisplay();
  $('notice').hidden=true;$('danger').hidden=true;
  $('levels').hidden=survival;
- $('mapPicker').hidden=!survival;picker.selectedIndex=survivalMap;
+ $('mapPicker').hidden=!!special||!survival;picker.selectedIndex=survivalMap;
  $('switchMode').textContent=survival?'Campaign':'Endless Survival';
  $('result').textContent=survival?'Map best · '+(stats.high[boardKey()]||0):'Best score · '+(stats.high[boardKey()]||0);
  bearing=null;$('target').style.opacity='0';
  level=i;stage=survival?{name:'Survival',seconds:30,goal:Infinity,speed:1.1,sky:0x78cadb,drones:2,cost:4}:stages[i];mode='intro';
+ if(special){
+  stage.goal=special.goal;stage.seconds=special.seconds;
+  tokens.forEach(t=>t.visible=false);
+ }
  hits=shake=countdown=0;record();
  for(const f of sparks)f.life=0;
  flecks.count=0;$('meter').hidden=true;$('score').classList.remove('urgent');
  textIfChanged($('score'),'LV '+(i+1)+' · 0 / '+stage.goal+' · '+stage.seconds+'s');
- const map=survival?survivalMap:i;
+ const map=special?special.map:survival?survivalMap:i;
  farm.visible=map<2;
  towers(map).forEach(([x,z],j)=>{
   const m=mills[j];m.x=x;m.z=z;m.model.position.set(x,0,z);m.model.visible=map<2;
@@ -683,6 +692,12 @@ function choose(i,endless=false){
   $('tips').textContent=map===0?'Catches add time · Next wave every 5 cows':map===9?'Dodge the red strike zone · A hit costs 4s':maps[map][1];
   $('go').textContent='START SURVIVAL';
  }
+ if(special){
+  $('record').textContent='Daily flight · '+mapLabel(map);
+  $('info').textContent=stage.goal+' cows in '+stage.seconds+'s';
+  $('result').textContent='Fixed timer · Two drones · Hits cost 4s';
+  $('go').textContent='FLY DAILY';
+ }
  $('go').onclick=play;
  showLevels();
 }
@@ -705,13 +720,28 @@ function play(){
 function stop(state){
  clearInput();mode=state;$('menu').hidden=false;$('hud').hidden=true;
  const paused=state==='paused',win=score>=stage.goal,final=level===stages.length-1;
+ $('missionBtn').hidden=paused;
  mix(false,0,false);
  for(const k of ['garageBtn','locker','prefs'])$(k).hidden=paused;
  if(!paused){
-  cue(win?'win':'loss');if(!survival)record(win);settle(win);
+  cue(win?'win':'loss');if(!survival)record(win);
+  if(!special)settle(win);
+  else{$('result').textContent=points+' pts';track()}
+  const payout=finish(wallet,{win,hits,cows:score,elapsed,points,survival:survival&&!special,special:special?.day},pilot(stats,earned().length).level);
+  earnedCoins+=payout.coins;storeWallet();
+  flash(payout.notes);
   refreshPilot();
  }else $('result').textContent=points+' pts · Best '+(stats.high[boardKey()]||0);
  $('result').textContent+=' · +'+earnedCoins+' coins'+(paused&&pending?' · '+pending+' pending':'');
+ if(special){
+  $('title').textContent=paused?'PAUSED':win?'FLIGHT CLEAR':'TIME’S UP';
+  $('info').textContent=score+' / '+stage.goal+' cows · '+mapLabel(special.map);
+  $('record').textContent='Daily flight';
+  $('tips').textContent='First clear each day earns 8 coins';
+  $('go').textContent=paused?'RESUME':'FLY AGAIN';
+  $('go').onclick=paused?play:startFlight;
+  return;
+ }
  if(survival){
   $('mapPicker').hidden=paused;
   $('title').textContent=paused?'PAUSED':'TIME’S UP';
@@ -853,7 +883,7 @@ function update(dt,paint=true){
  }
  if(!paint&&score<stage.goal&&time>0)return;
  beam.material.opacity=distance<gear.reach?.5:.22;
- textIfChanged($('score'),survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stun&&blocked?' · BLOCKED':stage.cost===Infinity?(shieldLeft?'':' · NO HITS'):stun?'  −'+stage.cost+'s':''));
+ textIfChanged($('score'),special?'Daily · '+score+'/'+stage.goal+' · '+Math.ceil(time)+'s':survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stun&&blocked?' · BLOCKED':stage.cost===Infinity?(shieldLeft?'':' · NO HITS'):stun?'  −'+stage.cost+'s':''));
  const arrow=$('target');
  if(nearest&&distance>2.6){
   const aim=Math.atan2((nearest.z-p.z)*.78,nearest.x-p.x);
@@ -911,6 +941,7 @@ requestAnimationFrame(frame);
 // Derive XP from career totals, including saves made before the pilot system.
 function refreshPilot(){
  const p=pilot(stats,earned().length);
+ $('missionBtn').classList.toggle('ready',board(wallet).last<dayKey());
  $('pilotBtn').textContent='Lv '+p.level+' · '+config.name;
  $('rank').textContent=p.rank+' · Lv '+p.level;
  $('xpBar').value=p.progress;
@@ -963,10 +994,10 @@ function inspectSkin(i){
  const part=m=>displayShip.children[saucer.children.indexOf(m)];
  part(hull).material.color.setHex(paint[1]);part(rim).material.color.setHex(paint[2]);
  lamps.forEach((lamp,j)=>part(lamp).material.color.setHex(j%2?paint[3]:0xffda3e));
- part(halo).visible=i===paints.length-1;
+ part(halo).visible=i===caseStart+4;
  $('model').classList.toggle('mask',!has);
  $('skinName').textContent=paint[0]+' · '+(paint[6]||'Standard');
- $('skinInfo').textContent=has?'Owned ×'+(wallet.copies[i]||1)+' · Drag the ship to rotate':i>=caseStart?'Cosmic Case · '+paint[5]+'% chance':'Paint shop · '+paint[4]+' coins';
+ $('skinInfo').textContent=has?'Owned ×'+(wallet.copies[i]||1)+' · Drag the ship to rotate':i>=exclusive?paint[6]:i>=caseStart?'Cosmic Case · '+paint[5]+'% chance':'Paint shop · '+paint[4]+' coins';
  $('equip').textContent=!has?'Locked':wallet.skin===i?(i?'Unequip':'Equipped'):'Equip';
  $('equip').disabled=!has||(!i&&!wallet.skin);
  Array.from($('fleet').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
@@ -998,3 +1029,56 @@ $('model').onpointermove=e=>{
 };
 window.addEventListener('resize',()=>{if($('inventory').open)drawModel()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur()});
+
+function flash(notes,target=$('payout')){
+ target.hidden=!notes.length;
+ target.textContent=notes.join(' · ');
+ if(notes.length&&!reduced)target.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:380});
+}
+function startFlight(){
+ $('missions').close();choose(7,true,route());play();
+}
+function renderBoard(){
+ const b=board(wallet),today=b.day,flight=route(today);
+ const claimed=b.last>=today;
+ const count=b.last>=today-1?b.streak:0;
+ const pos=(count+(claimed?6:0))%7;
+ $('streak').textContent=count+' day streak';
+ $('claim').disabled=claimed;
+ $('claim').textContent=claimed?'Checked in':'Claim '+gifts[pos]+' coins';
+ $('weekStrip').replaceChildren();
+ gifts.forEach((n,i)=>{
+  const tile=document.createElement('div'),label=document.createElement('small');
+  label.textContent='Day '+(i+1);tile.append(label,'+'+n);
+  tile.className=i===pos?'today':i<pos?'past':'';
+  $('weekStrip').append(tile);
+ });
+ $('destination').textContent=mapLabel(flight.map);
+ $('conditions').textContent=flight.goal+' cows in '+flight.seconds+'s · 2 drones · −4s per hit';
+ $('routePay').textContent=b.daily.special?'Cleared · Practice':'First clear +8 coins';
+ $('tidal').textContent='Tidal skin · '+Math.min(3,b.clears)+'/3 daily flights';
+ const jobs=$('jobs');jobs.replaceChildren();
+ tasks(b).forEach(([period,key,label,goal,coins],i)=>{
+  if(i%3===0){
+   const title=document.createElement('h3');title.textContent=i?'This week':'Today';jobs.append(title);
+  }
+  const row=document.createElement('div'),pay=document.createElement('span'),meter=document.createElement('progress');
+  row.className='line';meter.max=goal;meter.value=period[key]||0;
+  meter.setAttribute('aria-label',label);
+  pay.textContent=meter.value===goal?'Paid':meter.value+'/'+goal+' · +'+coins;
+  row.append(label,pay);jobs.append(row,meter);
+ });
+}
+$('missionBtn').onclick=()=>{renderBoard();flash([],$('claimed'));$('missions').showModal()};
+$('claim').onclick=()=>{
+ const n=checkIn(wallet);storeWallet();renderBoard();refreshPilot();
+ if(n)flash(['+'+n+' coins · Balance '+wallet.coins],$('claimed'));
+};
+$('launch').onclick=startFlight;
+$('cabinet').onclick=openStats;
+setInterval(()=>{
+ if(wallet.activity.day!==dayKey()){
+  refreshPilot();
+  if($('missions').open){renderBoard();flash([],$('claimed'))}
+ }
+},15000);

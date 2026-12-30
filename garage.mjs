@@ -17,6 +17,7 @@ export function restore(raw){
  const w={copies:{},coins:0,skin:0,owned:[0],levels:parts.map(()=>0),classic:true};
  try{
   const data=JSON.parse(raw);
+  if(data?.activity?.daily&&data.activity.weekly&&Number.isInteger(data.activity.rank))w.activity=data.activity;
   if(Number.isSafeInteger(data.coins)&&data.coins>=0)w.coins=data.coins;
   w.owned=paints.map((_,i)=>i).filter(i=>!i||data.owned?.includes(i));
   for(const id of w.owned){
@@ -73,3 +74,7 @@ export function openCase(w,random=Math.random){
  else w.owned.push(id);
  return {id,duplicate};
 }
+// Append after the original five case drops to preserve all saved skin IDs.
+export const exclusive=paints.length;
+paints.push(['Tidal',0x24e6ff,0x38229b,0xff76ac,null,null,'Win 3 different daily flights'],
+ ['Sunburst',0xff783b,0x391045,0xfff493,null,null,'Reach pilot level 10']);

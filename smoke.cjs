@@ -93,6 +93,17 @@ window.testCampaign=()=>{
  chargeHit();check(time===0);
  Object.assign(wallet,restore(savedWallet));storeWallet();choose(0);
  check(!shieldLeft&&boardKey()==='1');
+ const priorRuns=stats.runs,priorWins=stats.wins;
+ startFlight();advanceCount(3);
+ check(special&&stage.goal===special.goal&&tokens.every(t=>!t.visible));
+ const clock=time;
+ for(score=1;score<=stage.goal;score++)addCapture();
+ score=stage.goal;check(time===clock&&wave===1);
+ stop('end');
+ check(wallet.activity.clears===1&&stats.runs===priorRuns&&stats.wins===priorWins);
+ startFlight();advanceCount(3);score=stage.goal;stop('end');
+ check(wallet.activity.clears===1&&earnedCoins===0);
+ choose(0);check(!special&&tokens.every(t=>t.visible));
  return localStorage.getItem(saveKey)
 };`;
 const js=require('esbuild').buildSync({stdin:{contents:source,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text;
