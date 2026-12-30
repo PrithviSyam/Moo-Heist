@@ -1,3 +1,4 @@
+import {frontier,weather,bosses} from './frontier.mjs';
 import * as T from 'three';
 export const maps=[
  ['Sunny Farm','Fly through the gold ring for 3 extra seconds',0x89bc4d,0xffbb99],
@@ -11,10 +12,11 @@ export const maps=[
  ['Night Watch','Stay in the light · Fog hides distant patrols',0x293d60,0x243157],
  ['Area 51','Leave the red circle before the strike · One hit ends the run',0x403657,0x59285a]
 ];
+maps.push(...frontier);
 const positions=[[6,-6],[-8,-4],[-5,9],[10,8]];
 const layouts=[[0,0],[1,1],[-2,0],[0,2],[-1,-2],[2,0],[1,-1],[-2,1],[0,-2],[2,2]];
 export function towers(id){
- const [a,b]=layouts[id];
+ const [a,b]=layouts[id%10];
  return positions.map(([x,z],i)=>[x+(i%2?a:-a),z+(i<2?b:-b)]);
 }
 export function climate(id,t){
@@ -39,7 +41,25 @@ export function landscapes({scene,group,box,ball,shape,cone,reduced}){
    for(let n=0;n<60;n++){
     const a=n*2.4,r=27+9*Math.sin(n*43)**2;
     const x=r*Math.cos(a),z=r*Math.sin(a),h=5+Math.sin(n*3.4)*3;
-    if(id===3){
+    if(id>=10){
+     const glow=maps[id][4],family=(id-10)%5;
+     if(family===0){
+      peak(x,h*.65,z,4,h*1.6,dark);peak(x,h*1.35,z,1,h*.4,glow);
+      if(id===15)ball(fixed,glow,x,h*1.55,z,3,1,3);
+     }else if(family===1){
+      ball(fixed,steel,x,h/2,z,3,h*.65,3);
+      shape(fixed,circle,glow,x,h*.65,z,3.1,3.1,3.1).rotation.x=Math.PI/2;
+      if(id===11)for(let k=0;k<3;k++)ball(fixed,glow,x+k*.6,h+k,z,.24,.24,.24);
+     }else if(family===2){
+      block(id===17?0xcaefff:dark,x,h,z,3,h*2,3);
+      for(let j=1;j<=3;j++)block(glow,x,j*h/2,z,3.1,.2,3.1);
+     }else if(family===3){
+      shape(fixed,cone,id===13?0x944634:steel,x,h/2,z,4,h,4);
+      block(glow,x,h,z,3,.3,3);
+     }else{
+      peak(x,h,z,3,h*2,steel);block(glow,x,h*2,z,.23,4,.23);
+     }
+    }else if(id===3){
      shape(fixed,cone,0xb25d3d,x,h*.5,z,4,h,4);
      shape(fixed,cone,0xffc87c,x,h,z,2.15,.48,2.15);
     }else if(id===4||id===2){
@@ -68,8 +88,16 @@ export function landscapes({scene,group,box,ball,shape,cone,reduced}){
     const x=16.8*Math.sin(n*64),z=16.8*Math.cos(n*31.2);
     if(id<6)block(id===4?white:id===2?0x72a752:0xffe19f,x,.016,z,id===2?.3:1.2,.025,.13);
    }
+   if(id>=10){
+    for(const sign of [-1,1]){
+     if(id===12)block(maps[id][4],sign*7,.035,0,3,.03,35);
+     if(id===17)block(maps[id][4],0,.035,sign*6,35,.03,.16);
+    }
+    if(id===15)for(let r=1;r<5;r++)shape(fixed,circle,maps[id][4],0,.07,0,r,r,r).rotation.x=Math.PI/2;
+    for(let j=0;j<42;j++)block(maps[id][4],16*Math.sin(j*41),.04,16*Math.cos(j*17),.5,.03,.12);
+   }
    if(id>=6)for(let i=-16;i<=16;i+=4){
-    const c=id===9?0x99509e:0x8391a2;
+    const c=id>=10?maps[id][4]:id===9?0x99509e:0x8391a2;
     block(c,i,.009,0,.046,.015,35);block(c,0,.009,i,35,.015,.046);
    }
    if(id===8){
@@ -126,15 +154,21 @@ export function landscapes({scene,group,box,ball,shape,cone,reduced}){
   }
   const ring=group(root,5,1.65,3);ring.visible=id===0;
   shape(ring,circle,gold,0,0,0,1.6,1.6,1.6);
-  let boss,zone;
-  if(id===9){
+  let boss,zone;const echoes=[];
+  if(bosses[id]||id===10||id===16){
    boss=group(root,0,5,-15);
-   ball(boss,dark,0,0,0,3.5,.95,3.5);ball(boss,0xda49ab,0,.72,0,1.6,1.25,1.6);
+   boss.visible=!!bosses[id];
+   ball(boss,dark,0,0,0,3.5,.95,3.5);ball(boss,maps[id][4]??(id===4?0x67d9ff:0xda49ab),0,.72,0,1.6,1.25,1.6);
    for(let n=0;n<12;n++)ball(boss,gold,3.25*Math.cos(n*.524),0,3.25*Math.sin(n*.524),.24,.24,.24);
    zone=group(root);zone.visible=false;
-   shape(zone,circle,0xff3838,0,.14,0,2.85,2.85,2.85).rotation.x=Math.PI/2;
+   shape(zone,circle,id===10?0xff9424:0xff3838,0,.14,0,2.85,2.85,2.85).rotation.x=Math.PI/2;
    ball(zone,0xff2222,0,.11,0,2.8,.05,2.8,.42);
    shape(zone,cone,0xff3333,0,4,0,2.8,8,2.8,.48);
+  }
+  if(id===14||id===16||id===19){
+   for(let i=0;i<(id===19?4:2);i++){
+    const echo=zone.clone();root.add(echo);echoes.push(echo);
+   }
   }
   // Batch static decoration by geometry and material.
   fixed.updateMatrixWorld(true);
@@ -148,31 +182,37 @@ export function landscapes({scene,group,box,ball,shape,cone,reduced}){
    list.forEach((o,i)=>inst.setMatrixAt(i,o.matrixWorld));root.add(inst);
   }
   root.remove(fixed);
-  return {root,vehicles,lights,ring,boss,zone};
+  return {root,vehicles,lights,ring,boss,zone,echoes};
  }
  const dust=new T.BufferGeometry(),coords=new Float32Array(360*3);
  dust.setAttribute('position',new T.BufferAttribute(coords,3));
  const particles=new T.Points(dust,new T.PointsMaterial({size:.1,transparent:true,opacity:.7,depthWrite:false}));
  particles.frustumCulled=false;scene.add(particles);
- let id,w,next,fire,spent;
+ let id,w,next,fire,spent,endlessRun;
  function enter(index,endless=false){
   if(w)w.root.visible=false;
-  id=index;
-  if(!cache.has(id))cache.set(id,build(id));
+  id=index;endlessRun=endless;
+  if(!cache.has(id)){
+   if(cache.size>=4){
+    const oldest=cache.keys().next().value,old=cache.get(oldest);
+    scene.remove(old.root);old.root.traverse(o=>{if(o.isInstancedMesh)o.dispose()});cache.delete(oldest);
+   }
+   cache.set(id,build(id));
+  }
   w=cache.get(id);w.root.visible=true;w.ring.visible=id===0&&!endless;
-  if(w.zone)w.zone.visible=false;
+  if(w.zone)w.zone.visible=false;for(const e of w.echoes)e.visible=false;
   next=3;fire=Infinity;spent=false;
-  particles.visible=!reduced&&[2,3,4,5,8].includes(id);
-  particles.material.color.setHex(id===3?gold:id===2?0xbcff84:white);
+  particles.visible=!reduced&&[2,3,4,5,8,10,11,13,14,16,17,19].includes(id);
+  particles.material.color.setHex(id>=10?maps[id][4]:id===3?gold:id===2?0xbcff84:white);
   tick(0,{x:0,z:0});
  }
- function tick(t,p){
+ function tick(t,p,progress=0){
   const state=climate(id,t);scene.fog.density=state.fog;
   const near=(a,r)=>Math.hypot(p.x-a.position.x,p.z-a.position.z)<r;
   if(particles.visible){
    for(let i=0;i<360;i++){
-    coords[i*3]=((i*17.32+t*(id===3?7:1))%38)-19;
-    coords[i*3+1]=10-((i*1.39+t*(id===8?8:1.8))%10);
+    coords[i*3]=((i*17.32+t*(id===13?9:id===3?7:1))%38)-19;
+    coords[i*3+1]=10-((i*1.39+t*(id===16?14:id===14?10:id===8?8:1.8))%10);
     coords[i*3+2]=(i*5.779%38)-19;
    }
    dust.attributes.position.needsUpdate=true;
@@ -190,17 +230,30 @@ export function landscapes({scene,group,box,ball,shape,cone,reduced}){
   });
   if(id===6&&lit)state.drain=true;
   if(id===8&&lit)state.fog=.014;
-  if(id===9){
+  if(w.zone&&bosses[id]){w.boss.visible=progress<.75;if(!w.boss.visible){w.zone.visible=false;for(const e of w.echoes)e.visible=false}}
+  if(w.zone&&(!bosses[id]||progress<.75)){
    w.boss.position.x=Math.sin(t*.45)*11;w.boss.rotation.y=t;
    if(t>=next){
-    w.zone.position.set(p.x,0,p.z);fire=t+1.65;next=t+5.5;spent=false;
+    w.zone.position.set(p.x,0,p.z);
+    const axis=Math.floor(t)%2?0:Math.PI/2;
+    for(const [i,e] of w.echoes.entries()){
+     const a=axis+i*Math.PI+(i>1?Math.PI/2:0)+(id===16?t:0);
+     e.position.set(p.x+6*Math.cos(a),0,p.z+6*Math.sin(a));
+     e.userData.armed=i<2||progress>=.4||endlessRun;
+    }
+    fire=t+({4:2.2,9:1.65,10:1.85,14:1.45,16:1.3,19:1.15}[id]);
+    next=t+({4:8,9:5.5,10:5,14:4,16:3.7,19:3.25}[id]);spent=false;
    }
    w.zone.visible=Number.isFinite(fire)&&t<fire+.28;
    w.zone.children[2].visible=t>=fire;
+   for(const e of w.echoes){
+    e.visible=w.zone.visible&&e.userData.armed;
+    e.children[2].visible=t>=fire;
+   }
    if(w.zone.visible&&t<fire)state.warning=true;
-   if(t>=fire&&!spent){state.strike=near(w.zone,2.8);spent=true}
+   if(t>=fire&&!spent){state.strike=near(w.zone,2.8)||w.echoes.some(e=>e.userData.armed&&near(e,2.8));spent=true}
   }
-  return state;
+  return weather(id,t,p,state);
  }
  return {enter,tick};
 }

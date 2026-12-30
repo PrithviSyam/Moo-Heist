@@ -60,15 +60,15 @@ export const drops=[
 ];
 export const caseStart=paints.length;
 paints.push(...drops);
-export const complete=w=>drops.every((_,i)=>w.owned.includes(caseStart+i));
-export function drawSkin(random=Math.random){
+export const complete=(w,pack=cases[0])=>pack.items.every((_,i)=>w.owned.includes(pack.offset+i));
+export function drawSkin(random=Math.random,pack=cases[0]){
  let roll=Math.floor(random()*100);
- const index=drops.findIndex(item=>(roll-=item[5])<0);
- return caseStart+index;
+ const index=pack.items.findIndex(item=>(roll-=item[5])<0);
+ return pack.offset+index;
 }
-export function openCase(w,random=Math.random){
- if(w.coins<casePrice||complete(w))return null;
- const id=drawSkin(random),duplicate=w.owned.includes(id);
+export function openCase(w,random=Math.random,pack=cases[0]){
+ if(w.coins<casePrice||complete(w,pack))return null;
+ const id=drawSkin(random,pack),duplicate=w.owned.includes(id);
  w.coins-=casePrice;
  if(duplicate)w.copies[id]=(w.copies[id]||1)+1;
  else w.owned.push(id);
@@ -78,3 +78,13 @@ export function openCase(w,random=Math.random){
 export const exclusive=paints.length;
 paints.push(['Tidal',0x24e6ff,0x38229b,0xff76ac,null,null,'Win 3 different daily flights'],
  ['Sunburst',0xff783b,0x391045,0xfff493,null,null,'Reach pilot level 10']);
+
+export const cases=[{name:'Cosmic',offset:caseStart,items:drops}];
+for(const [name,list] of [
+ ['Volcanic',[['Ashfall',0x888498,0x191826,0xeaffff],['Cinder',0xed4419,0x331b29,0xffda59],['Pyrite',0xcaa54f,0x29302b,0xc4ffff],['Magma',0x25101c,0xfb3914,0xff9e00],['Solar Flare',0xffef94,0xe63706,0xfff3ef]]],
+ ['Abyssal',[['Sea Glass',0x83bbbc,0x316d70,0xb0ffdb],['Reef',0xff8677,0x005168,0xffd759],['Manta',0x293669,0x07062d,0x27f3eb],['Siren',0x18708b,0x3c0359,0xfd96ff],['Leviathan',0x090128,0x1ae2fc,0x99fe77]]]
+]){
+ const items=list.map((item,i)=>[...item,...drops[i].slice(4)]);
+ cases.push({name,offset:paints.length,items});paints.push(...items);
+}
+export const sourceCase=id=>cases.find(c=>id>=c.offset&&id<c.offset+c.items.length);

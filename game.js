@@ -1,5 +1,6 @@
+import {frontier,bosses,specialist,powers} from './frontier.mjs';
 import {dayKey,board,tasks,checkIn,finish,route,gifts} from './missions.mjs';
-import {exclusive,openCase,casePrice,drawSkin,caseStart,complete,walletKey,restore,buy,loadout,bonus,parts,paints} from './garage.mjs';
+import {cases as packs,sourceCase,exclusive,openCase,casePrice,drawSkin,caseStart,complete,walletKey,restore,buy,loadout,bonus,parts,paints} from './garage.mjs';
 import {batchActors,batchFarm,resolution} from './rendering.mjs';
 import {maps,towers,landscapes} from './worlds.mjs';
 import {brain,think,steer,disengage} from './enemies.mjs';
@@ -143,7 +144,9 @@ for(const [x,z] of [[0,.3],[-3,3],[4,2],[-4,-7],[11,-11],[-12,6],[1,11],[-12,-12
   box(body,0xffc445,s*.34,1.5,.77,.15,.21,.16);
   for(const k of [-1,1])legs.push(box(body,ink,s*.33,.23,k*.46,.21,.46,.21));
  }
- cows.push({root,body,legs,x,z,angle:rand()*6,lift:0});
+ const coat=[body.children[0],body.children[2]];
+ coat.forEach(o=>o.material=o.material.clone());
+ cows.push({coat,root,body,legs,x,z,angle:rand()*6,lift:0});
 }
 let mode='intro',time=60,score=0,vx=0,vz=0,stun=0,drag=null,dx=0,dz=0,t=0;
 const keys=new Set(),clamp=(v,r=16.5)=>Math.max(-r,Math.min(r,v));
@@ -204,7 +207,8 @@ const stages=[
  ['Radar Ridge',13,40,0x56b7b3,1.42,4,3],
  ['Ironworks',13,38,0xe9684a,1.48,5,4],
  ['Night Watch',14,37,0x262651,1.54,5,5],
- ['Area 51',14,26,0x941841,1.6,6,Infinity]
+ ['Area 51',14,26,0x941841,1.6,6,Infinity],
+ ...frontier.map(([name,,,sky,,goal,seconds,n,cost],i)=>[name,goal,seconds,sky,1.24+i*.034,n,cost])
 ].map(([name,goal,seconds,sky,speed,drones,cost])=>({name,goal,seconds,sky,speed,drones,cost}));
 const lanes=[-8,6,-2,-11,4,12];
 // Late patrols take independent legs across the field. Ease into each new heading.
@@ -214,12 +218,51 @@ function nextLeg(drone){
  do{
   x=Math.random()*30-15;z=Math.random()*30-15;
  }while(Math.hypot(x-p.x,z-p.z)<9);
- Object.assign(route,{x,z,speed:4.3+(level-7)*.75+Math.random()*3.4});
+ Object.assign(route,{x,z,speed:4.3+(Math.min(level,9)-7)*.75+Math.random()*3.4});
 }
-const colors={Hunter:0xff405c,Interceptor:0xab71ff,Guardian:0x00e8ce,Patrol:0xffa530};
-function rankNow(){return survival?Math.min(10,3+wave):level+1}
+let arena=0,enemyClock=0;
+const effects=[0,0,0,0],powerColors=[0x8b61ff,0x24dafa,0xff53ca,0x74ff72];
+const pickups=powers.map((name,i)=>{
+ const item=group(),color=powerColors[i];
+ const core=new T.Mesh(new T.OctahedronGeometry(.6),new T.MeshBasicMaterial({color}));
+ item.add(core);core.position.y=1.35;
+ shape(item,new T.TorusGeometry(.95,.075,5,20),color,0,.12,0,1,1,1).rotation.x=Math.PI/2;
+ return item;
+});
+function resetField(){
+ effects.fill(0);enemyClock=0;
+ pickups.forEach((o,i)=>{
+  o.visible=arena>=10&&!special&&(i===arena%4||i===(arena+1)%4);
+  o.position.set(i%2?10:-10,0,i<2?-11:11);
+ });
+ for(const [i,c] of cows.entries()){
+  c.rare=arena>=10&&!special&&i===arena%14?1+arena%3:0;
+  c.coat.forEach(o=>o.material.color.setHex([white,0xffbf15,0x8eff23,0xbc50ff][c.rare]));
+ }
+}
+function tickPowers(dt,p){
+ for(let i=0;i<4;i++){
+  effects[i]=Math.max(0,effects[i]-dt);
+  const o=pickups[i];if(!o.visible)continue;
+  o.rotation.y=elapsed*2;
+  if(Math.hypot(o.position.x-p.x,o.position.z-p.z)<1.55){
+   effects[i]=[5,4,7,5][i];o.visible=false;announce(powers[i]+' active');buzz(25);
+  }
+ }
+ shield.visible=!!shieldLeft||effects[3]>0;
+ const reach=gear.reach*(effects[2]?1.75:1);
+ ring.scale.setScalar(reach/1.55);beam.scale.x=beam.scale.z=1.5*reach/1.55;
+ return reach;
+}
+const colors={Sniper:0xff275e,Blink:0xaf73ff,EMP:0x27ffff,Swarm:0xffa011,Hunter:0xff405c,Interceptor:0xab71ff,Guardian:0x00e8ce,Patrol:0xffa530};
+function rankNow(){return survival?Math.min(10,3+wave):Math.min(10,level+1)}
 function assignRole(drone,i){
  drone.brain=brain(rankNow(),i);
+ const role=specialist(arena,i);
+ if(role)Object.assign(drone.brain,{role,next:enemyClock+3+i,until:0});
+ drone.marker.visible=false;
+ drone.wings.visible=role==='Swarm';
+ drone.shell.material.color.setHex(role?colors[role]:red);
  drone.signal.material.color.setHex(colors[drone.brain.role]);
  drone.signal.scale.setScalar(.22);
  drone.rotation.z=0;
@@ -252,7 +295,12 @@ function positionDrone(drone,i,dt){
 const patrols=lanes.map(z=>{
  const drone=group(scene,0,0,z);
  shadow(drone,0,0,1.1);
- ball(drone,red,0,3.45,0,1,.48,.8);
+ drone.shell=ball(drone,red,0,3.45,0,1,.48,.8);
+ drone.shell.material=drone.shell.material.clone();
+ drone.marker=shape(scene,new T.TorusGeometry(1.85,.09,6,30),0xff315e,0,.18,0,1,1,1);
+ drone.marker.rotation.x=Math.PI/2;drone.marker.visible=false;
+ drone.wings=group(drone);
+ for(const s of [-1,1])ball(drone.wings,0xffab19,s*1.75,3.45,0,.49,.3,.5);
  box(drone,ink,0,3.5,.65,1.1,.33,.2);
  for(const side of [-1,1]){
   box(drone,0xffda42,side*.28,3.5,.77,.29,.14,.09);
@@ -265,11 +313,39 @@ const patrols=lanes.map(z=>{
  return drone;
 });
 function directTeam(dt){
- const team=patrols.slice(0,stage.drones),rank=rankNow();
+ const team=stage.drones===patrols.length?patrols:patrols.slice(0,stage.drones),rank=rankNow();
  const world={player:ship.position,vx,vz,rank,team,herd:cows,elapsed,mills};
  const alerts=[];
  for(const [i,d] of team.entries()){
   const b=d.brain;
+  if(specialist(arena,i)){
+   const p=ship.position,r=d.position,m=d.marker;
+   positionDrone(d,i,dt);
+   const range=Math.hypot(r.x-p.x,r.z-p.z);
+   if(b.role==='Swarm'){
+    d.wings.rotation.y=enemyClock*2;
+    if(!effects[0]&&range<10){r.x+=(p.x-r.x)*dt*.44;r.z+=(p.z-r.z)*dt*.44}
+   }
+   if(enemyClock>=b.next&&!effects[0]&&b.role!=='Swarm'){
+    b.next=enemyClock+6;b.until=enemyClock+1.35;
+    const blink=b.role==='Blink';
+    m.position.set(clamp(p.x+(blink?Math.sign(vx||1)*4:0)),.18,clamp(p.z+(blink?Math.sign(vz||1)*3:0)));
+    if(b.role==='EMP')m.position.set(r.x,.18,r.z);
+    m.scale.setScalar(b.role==='EMP'?2.5:1);m.visible=true;
+   }
+   if(m.visible){
+    alerts.push(b.role+' lock');
+    if(enemyClock>=b.until){
+     m.visible=false;
+     const dist=Math.hypot(p.x-m.position.x,p.z-m.position.z);
+     if(b.role==='Blink')r.set(m.position.x,0,m.position.z);
+     if(b.role==='EMP'&&dist<4.63&&!effects[3]){cooldown=recharge;announce('EMP · Boost offline')}
+     if(b.role==='Sniper'&&dist<1.85&&!stun&&!effects[3]&&!effects[0]){hit();chargeHit();stun=.5}
+    }
+   }
+   continue;
+  }
+  if(effects[0]){positionDrone(d,i,dt);continue}
   if(b.role==='Patrol'){positionDrone(d,i,dt);continue}
   let goal=think(d,world,dt);
   if(!goal){
@@ -328,16 +404,21 @@ function chargeHit(){
   shieldLeft=0;shield.visible=false;blocked=true;balance();announce('Shield used · No time lost');
  }else{blocked=false;time=Math.max(0,time-stage.cost)}
 }
-let prize=null;
+let prize=null,pack=packs[0];
+const crateSelect=$('crateSelect');
+packs.forEach((c,i)=>crateSelect.add(new Option(c.name+' Case',i)));
+crateSelect.onchange=()=>{
+ pack=packs[crateSelect.selectedIndex];prize=null;buildStrip();shopRows();
+};
 function shopRows(){
  const cases=$('caseTab').getAttribute('aria-pressed')==='true';
  $('crate').hidden=!cases;
  if(cases){
   if(!$("strip").children.length)buildStrip();
-  const full=complete(wallet);
+  const full=complete(wallet,pack);
   $('openCase').disabled=full||wallet.coins<casePrice;
   $('openCase').textContent=full?'Collection complete':'Open case · '+casePrice+' coins';
-  $('prize').textContent=prize?paints[prize.id][6]+' · '+paints[prize.id][0]+(prize.duplicate?' · Duplicate ×'+wallet.copies[prize.id]:' unlocked'):'Holy Cow · 1% chance';
+  $('prize').textContent=prize?paints[prize.id][6]+' · '+paints[prize.id][0]+(prize.duplicate?' · Duplicate ×'+wallet.copies[prize.id]:' unlocked'):pack.items[4][0]+' · 1% chance';
   $('wear').hidden=!prize||wallet.skin===prize.id;
   $('need').textContent=!full&&wallet.coins<casePrice?'Earn '+(casePrice-wallet.coins)+' more coins':'';
  }
@@ -347,12 +428,12 @@ function shopRows(){
  $('classic').checked=wallet.classic;
  $('shopHint').textContent=cases?'One skin per case. Fixed odds on every opening. Duplicates stack in your collection. No refunds.':skins?'Paint changes the hull, rim and lights. No speed advantage.':'Each purchase activates Upgraded mode. Classic keeps your purchases stored.';
  (skins?paints:parts).forEach((item,i)=>{
-  if(i>=exclusive||cases&&i<caseStart)return;
+  if(cases?sourceCase(i)!==pack:skins&&i>=exclusive&&!sourceCase(i))return;
   const row=document.createElement('div'),desc=document.createElement('div'),name=document.createElement('b'),detail=document.createElement('small'),button=document.createElement('button');
   const owned=skins&&wallet.owned.includes(i),tier=wallet.levels[i];
   const cost=skins?item[4]:item[2][tier];
   name.textContent=item[0];
-  detail.textContent=skins&&i>=caseStart?item[6]+' · '+item[5]+'%'+(owned?' · Owned ×'+(wallet.copies[i]||1):''):skins?(owned?'Owned':'Paint scheme'):item[1]+' · '+tier+'/'+item[2].length;
+  detail.textContent=skins&&i>=caseStart?(cases?'':sourceCase(i).name+' · ')+item[6]+' · '+item[5]+'%'+(owned?' · Owned ×'+(wallet.copies[i]||1):''):skins?(owned?'Owned':'Paint scheme'):item[1]+' · '+tier+'/'+item[2].length;
   desc.append(name,detail);
   if(skins){
    const swatch=document.createElement('i');
@@ -380,10 +461,10 @@ function buildStrip(result){
  strip.replaceChildren();
  const hex=n=>'#'+n.toString(16).padStart(6,'0');
  for(let i=0;i<(result?42:9);i++){
-  const id=result?(i===37?result.id:drawSkin()):caseStart+i%5;
+  const id=result?(i===37?result.id:drawSkin(Math.random,pack)):pack.offset+i%5;
   const [name,hull,rim,light]=paints[id];
   const card=document.createElement('article');
-  card.style.setProperty('--tier',tiers[id-caseStart]);
+  card.style.setProperty('--tier',tiers[id-pack.offset]);
   card.innerHTML=`<svg viewBox="0 0 100 62">
    <ellipse cx="50" cy="41" rx="42" ry="15" fill="${hex(rim)}"/>
    <ellipse cx="50" cy="36" rx="41" ry="13" fill="${hex(hull)}"/>
@@ -399,10 +480,10 @@ function buildStrip(result){
 }
 $('openCase').onclick=()=>{
  if(spin)return;
- const result=openCase(wallet);
+ const result=openCase(wallet,Math.random,pack);
  if(!result)return;
  storeWallet();
- buildStrip(result);
+ crateSelect.disabled=true;buildStrip(result);
  const strip=$('strip'),winner=strip.children[37];
  const end='translateX(-'+(winner.offsetLeft+winner.offsetWidth/2)+ 'px)';
  $('wear').hidden=$('openCase').hidden=true;
@@ -412,10 +493,10 @@ $('openCase').onclick=()=>{
  const reduced=config.motion;
  spin=strip.animate([{transform:strip.style.transform},{transform:end}],{duration:reduced?0:4300,easing:'cubic-bezier(.12,.64,.18,1)',fill:'forwards'});
  spin.onfinish=()=>{
-  strip.style.transform=end;spin.cancel();spin=null;
+  strip.style.transform=end;spin.cancel();spin=null;crateSelect.disabled=false;
   winner.classList.add('winner');
   if(!reduced){
-   $('reel').animate([{boxShadow:'0 0 28px '+tiers[result.id-caseStart]},{boxShadow:'0 0 0 transparent'}],{duration:900});
+   $('reel').animate([{boxShadow:'0 0 28px '+tiers[result.id-pack.offset]},{boxShadow:'0 0 0 transparent'}],{duration:900});
    winner.animate([{transform:'scale(.88)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:380});
   }
   prize=result;
@@ -647,13 +728,14 @@ function choose(i,endless=false,flight=null){
  flecks.count=0;$('meter').hidden=true;$('score').classList.remove('urgent');
  textIfChanged($('score'),'LV '+(i+1)+' · 0 / '+stage.goal+' · '+stage.seconds+'s');
  const map=special?special.map:survival?survivalMap:i;
+ arena=map;resetField();
  farm.visible=map<2;
  towers(map).forEach(([x,z],j)=>{
   const m=mills[j];m.x=x;m.z=z;m.model.position.set(x,0,z);m.model.visible=map<2;
  });
  worldMap.enter(map,survival);$('weather').hidden=true;
  const sky=map<2?horizon:maps[map][3];scene.background.set(sky);scene.fog.color.set(sky);
- sun.intensity=[2.1,2.3,1.9,1.45,.95,1.8,2.2,1.65,.92,1.25][map];
+ sun.intensity=[2.1,2.3,1.9,1.45,.95,1.8,2.2,1.65,.92,1.25][map]??1.85;
  ship.position.set(0,0,0);saucer.rotation.set(0,0,0);
  beam.material.opacity=.22;
  cooldown=0;paintBoost();elapsed=0;time=stage.seconds;score=vx=vz=stun=0;
@@ -662,7 +744,7 @@ function choose(i,endless=false,flight=null){
  for(const c of cows){
   c.root.visible=true;c.root.position.set(c.x,0,c.z);
   if(i>=5&&c===cows[0]){
-   const [x,z]=[[7,4],[-7,2],[5,-11],[-5,-12],[12,12]][i-5];
+   const [x,z]=[[7,4],[-7,2],[5,-11],[-5,-12],[12,12]][i%5];
    c.root.position.set(x,0,z);
   }
   if(survival||i>0){
@@ -698,6 +780,8 @@ function choose(i,endless=false,flight=null){
   $('result').textContent='Fixed timer · Two drones · Hits cost 4s';
   $('go').textContent='FLY DAILY';
  }
+ if(!survival&&i>=10)$('tips').textContent=maps[i][1]+' · '+specialist(i,0);
+ if(!survival&&bosses[i])$('modeName').textContent='Boss · '+bosses[i];
  $('go').onclick=play;
  showLevels();
 }
@@ -706,10 +790,13 @@ function showLevels(){
  stages.forEach((item,i)=>{
   const b=document.createElement('button');
   b.disabled=i>cleared;b.textContent=(i<cleared?'✓':'')+(i+1);
+  b.classList.toggle('bossLevel',!!bosses[i]);
   b.title=maps[i][0]+(b.disabled?' (locked)':'');
   b.setAttribute('aria-pressed',i===level);
   b.onclick=()=>choose(i);$('levels').append(b);
  });
+ const grid=$('levels'),focus=grid.children[level];
+ if(focus&&!grid.hidden)grid.scrollTop=focus.offsetTop-grid.children[0].offsetTop-16;
 }
 function play(){
  audioStart();
@@ -759,7 +846,7 @@ function stop(state){
  showLevels();
  $('title').textContent=paused?'PAUSED':win?(final?'HERD LEGEND!':'LEVEL CLEAR'):stage.cost===Infinity&&stun?'HIT!':'TIME’S UP';
  $('info').textContent=maps[level][0]+' · '+score+' / '+stage.goal+' cows · '+Math.ceil(time)+'s left';
- $('tips').textContent=paused?'Choosing a level restarts the round':win?(final?'All ten farms cleared. Replay any level.':'Next · '+maps[level+1][0]+' · '+maps[level+1][1]):'Follow the yellow arrow and brake over a cow.';
+ $('tips').textContent=paused?'Choosing a level restarts the round':win?(final?'All twenty worlds cleared. Replay any level.':'Next · '+maps[level+1][0]+' · '+maps[level+1][1]):'Follow the yellow arrow and brake over a cow.';
  $('go').textContent=paused?'RESUME':win&&!final?'NEXT LEVEL':win?'REPLAY FINAL':'TRY AGAIN';
  $('go').onclick=paused?play:()=>{choose(win&&!final?level+1:level);play()};
 }
@@ -817,38 +904,45 @@ function update(dt,paint=true){
  if(cooldown>0)cooldown=Math.max(0,cooldown-dt);
  const speed=(cooldown>recharge-duration?15:gear.speed)/Math.max(1,Math.hypot(x,z));
  const p=ship.position;
- const env=worldMap.tick(elapsed,p);
+ const reach=tickPowers(dt,p);
+ if(!effects[1])enemyClock+=dt;
+ const env=worldMap.tick(enemyClock,p,survival?0:score/stage.goal);
+ const safe=effects[3]>0;
  if(!survival&&env.bonus){time+=env.bonus;announce('Gold ring · +3s')}
  if(env.drain)cooldown=Math.max(cooldown,2);
+ const active=[];
+ for(let i=0;i<effects.length;i++)if(effects[i])active.push(powers[i]+' '+Math.ceil(effects[i])+'s');
+ if(bosses[arena]&&!survival)active.unshift(bosses[arena]+' · '+(score/stage.goal>=.75?'Disabled':Math.ceil(stage.goal*.75-score)+' captures to disable'));
  const label=env.warning?'STRIKE · Leave the red circle':env.drain?'Radar · Boost offline':Math.abs(env.wind)>1?(env.wind>0?'Wind →':'← Wind'):'';
- $('weather').hidden=!label;textIfChanged($('weather'),label);
- if(env.strike){
+ if(label)active.push(label);
+ $('weather').hidden=!active.length;textIfChanged($('weather'),active.join(' · '));
+ if(env.strike&&!safe){
   hit();buzz(85);stun=.45;chargeHit();
   if(time<=0){stop('end');return}
  }
- if(stun<=0&&env.obstacle){
+ if(!safe&&stun<=0&&env.obstacle){
   const a=p.x-env.obstacle.x,b=p.z-env.obstacle.z,d=Math.hypot(a,b)||1;
   hit();buzz(85);stun=.55;vx=8*a/d;vz=8*b/d;chargeHit();
  }
  if(stun<=0){
-  vx+=(speed*x+env.wind-vx)*(1-Math.exp(-env.grip*dt));vz+=(speed*z-vz)*(1-Math.exp(-env.grip*dt));
+  vx+=(speed*x+env.wind-vx)*(1-Math.exp(-env.grip*dt));vz+=(speed*z+(env.current||0)-vz)*(1-Math.exp(-env.grip*dt));
  }
  p.x=clamp(p.x+vx*dt);p.z=clamp(p.z+vz*dt);
  for(const m of mills){
   const a=p.x-m.x,b=p.z-m.z,d=Math.hypot(a,b);
-  if(d<2.3&&stun<=0){
+  if(!safe&&d<2.3&&stun<=0){
    hit();buzz(85);stun=.45;vx=8*a/(d||1);vz=8*b/(d||1);chargeHit();
   }
  }
  saucer.rotation.z=-vx*.032;saucer.rotation.x=vz*.032;
  let nearest=null,distance=Infinity;
  elapsed+=dt;collect(dt);
- directTeam(dt);
+ if(!effects[1])directTeam(dt);
  for(let i=0;i<stage.drones;i++){
   const drone=patrols[i];
 
   const a=p.x-drone.position.x,b=p.z-drone.position.z,d=Math.hypot(a,b);
-  if(stun<=0&&d<2.05){
+  if(!safe&&!effects[0]&&stun<=0&&d<(drone.brain.role==='Swarm'?2.8:2.05)){
    disengage(drone.brain);hit();buzz(85);stun=.52;vx=8*a/(d||1);vz=8*b/(d||1);chargeHit();
   }
  }
@@ -857,9 +951,17 @@ function update(dt,paint=true){
   if(!c.root.visible)continue;
   const q=c.root.position,a=q.x-p.x,b=q.z-p.z,d=Math.hypot(a,b);
   if(d<distance){nearest=q;distance=d}
-  if(d<gear.reach&&stun<=0){
+  if(d<reach&&stun<=0){
    if(!c.lift)cue("lift");c.lift+=dt*gear.lift;q.x-=a*dt*6;q.z-=b*dt*6;c.body.rotation.y+=dt*7;
-   if(c.lift>=1){cue("catch");buzz(25);score++;addCapture();c.root.visible=false;continue}
+   if(c.lift>=1){cue("catch");buzz(25);score++;addCapture();
+    if(!survival&&bosses[arena]&&score===Math.ceil(stage.goal*.75))announce(bosses[arena]+' disabled');
+    if(c.rare){
+     const rare=c.rare;c.rare=0;c.coat.forEach(o=>o.material.color.setHex(white));
+     if(rare===1){points+=500;announce('Golden cow · +500 pts')}
+     if(rare===2){effects[1]=4;announce('Radioactive cow · Freeze')}
+     if(rare===3){time+=3;announce('Alien cow · +3s')}
+    }
+    c.root.visible=false;continue}
   }else{
    c.lift=Math.max(0,c.lift-dt*2);
    c.angle+=Math.sin(elapsed+c.x)*dt;
@@ -882,7 +984,7 @@ function update(dt,paint=true){
   c.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*9)*(i===0||i===3?1:-1)*.4);
  }
  if(!paint&&score<stage.goal&&time>0)return;
- beam.material.opacity=distance<gear.reach?.5:.22;
+ beam.material.opacity=distance<reach?.5:.22;
  textIfChanged($('score'),special?'Daily · '+score+'/'+stage.goal+' · '+Math.ceil(time)+'s':survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stun&&blocked?' · BLOCKED':stage.cost===Infinity?(shieldLeft?'':' · NO HITS'):stun?'  −'+stage.cost+'s':''));
  const arrow=$('target');
  if(nearest&&distance>2.6){
@@ -997,7 +1099,7 @@ function inspectSkin(i){
  part(halo).visible=i===caseStart+4;
  $('model').classList.toggle('mask',!has);
  $('skinName').textContent=paint[0]+' · '+(paint[6]||'Standard');
- $('skinInfo').textContent=has?'Owned ×'+(wallet.copies[i]||1)+' · Drag the ship to rotate':i>=exclusive?paint[6]:i>=caseStart?'Cosmic Case · '+paint[5]+'% chance':'Paint shop · '+paint[4]+' coins';
+ $('skinInfo').textContent=has?'Owned ×'+(wallet.copies[i]||1)+' · Drag the ship to rotate':sourceCase(i)?sourceCase(i).name+' Case · '+paint[5]+'% chance':i>=exclusive?paint[6]:'Paint shop · '+paint[4]+' coins';
  $('equip').textContent=!has?'Locked':wallet.skin===i?(i?'Unequip':'Equipped'):'Equip';
  $('equip').disabled=!has||(!i&&!wallet.skin);
  Array.from($('fleet').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
@@ -1015,7 +1117,7 @@ $('locker').onclick=()=>{
   const b=document.createElement('button'),chip=document.createElement('i');
   const hex=n=>'#'+n.toString(16).padStart(6,'0');
   b.style.setProperty('--paint',hex(color));b.style.setProperty('--trim',hex(trim));
-  b.style.setProperty('--rarity',tiers[i-caseStart]||'#849fb7');
+  b.style.setProperty('--rarity',sourceCase(i)?tiers[i-sourceCase(i).offset]:'#849fb7');
   b.classList.toggle('locked',!wallet.owned.includes(i));
   b.append(chip,name+(wallet.copies[i]?' ×'+wallet.copies[i]:''));
   b.onclick=()=>inspectSkin(i);$('fleet').append(b);

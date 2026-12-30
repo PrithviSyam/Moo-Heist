@@ -42,3 +42,16 @@ assert.equal(full.coins,2000-5*casePrice);
 console.log('All 100 case outcomes, duplicate inventory, unlocks and full collection passed');
 
 assert.equal(bonus(11,0,0),22);assert.equal(bonus(10,0,8),35);
+import {cases,sourceCase} from './garage.mjs';
+for(const pack of cases){
+ const tally=[0,0,0,0,0];
+ for(let i=0;i<100;i++){
+  const player=restore(null);player.coins=150;
+  const {id}=openCase(player,()=>(i+.5)/100,pack);
+  assert.equal(sourceCase(id),pack);tally[id-pack.offset]++;
+  assert.ok(restore(JSON.stringify(player)).owned.includes(id));
+ }
+ assert.deepEqual(tally,[50,30,15,4,1]);
+}
+assert.equal(sourceCase(10),undefined);assert.equal(sourceCase(11),undefined);
+console.log('Three case pools and old skin IDs passed');

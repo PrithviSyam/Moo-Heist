@@ -1,10 +1,36 @@
-# Moo Heist v1.7.0 · Daily Flights and Rewards
+# Moo Heist v1.8.0 · Frontier Worlds
 
-Pilot a UFO across ten timed 3D raids. Steal cows, dodge patrol drones and clear the final farm in 26 seconds without taking a hit.
+Fly 20 timed raids, capture the herd and break the Overseer’s defenses. Try every environment immediately in Endless Survival.
 
 ![Moo Heist on the farm](preview.png)
 
 Open **index.html** in a WebGL 2 browser. This build works offline.
+
+## Frontier worlds
+
+If you cleared Area 51 in v1.7, open the same site in the same browser to unlock Cinder Rift. Old scores, progression and skin IDs are preserved. The new campaign starts with a gentler timer to introduce the new mechanics.
+
+Four bosses guard levels 5, 10, 15 and 20. Capture three quarters of the target herd to disable their weapons, then finish the raid. The Ice Warden targets an icy arena. Area 51 keeps its one-hit rule. Storm Queen attacks a line of three targets. The Overseer adds a second axis at 40% progress. Escape diagonally. In Survival bosses stay active.
+
+| World | Flight hazard |
+|---|---|
+| Cinder Rift | Volcanic vents erupt inside orange rings |
+| Kelp Station | Underwater currents pull north and south |
+| Prism City | Pink transit lanes jam boost |
+| Dust Meridian | Sandstorms reduce visibility and push west |
+| Tempest Spire | Storm Queen · Dodge lightning locks |
+| Spore Moon | Gravity pulls you toward the central well |
+| Orbit Yard | Meteor showers target your flight path |
+| Glacier Nine | A frozen belt cuts braking across the centre |
+| Flux Harbor | Alternating crosswinds and EMP tides |
+| Eclipse Core | The Overseer · Break its shield by capturing the herd |
+
+### Field guide
+
+- Sniper marks a delayed hit. Blink jumps to the marked location. EMP drains boost within a wide pulse. Swarm has two side units and a wider collision radius.
+- On the new maps, collect the two floating crystals. Purple cloaks you from drones for five seconds. Blue freezes patrol movement and hazard timing for four seconds while your raid timer continues. Pink increases beam reach for seven seconds. Green blocks collisions and strikes for five seconds.
+- One rare cow appears per new run on these maps. Gold gives 500 points, radioactive green freezes threats for four seconds and alien purple adds three seconds.
+- Daily flights keep the original map rotation. New campaign levels pay 34–52 base coins. The renderer keeps up to four map scenes cached and releases old instanced batches.
 
 ## Missions and daily flights
 
@@ -40,7 +66,11 @@ npm run build
 
 The build embeds the game and Three.js in index.html. Publish the repository root with GitHub Pages. No server or app installation is required.
 
-## Cosmic Cases
+## Skin cases
+
+Choose Cosmic, Volcanic or Abyssal in Garage → Cases. Each contains five skins with the same probability distribution. Volcanic offers Ashfall, Cinder, Pyrite, Magma and Solar Flare. Abyssal offers Sea Glass, Reef, Manta, Siren and Leviathan. Solar Flare and Leviathan each have a 1% chance in their respective cases. Finishing one collection leaves the other cases available.
+
+### Cosmic Case
 
 Open Garage → Cases and spend 150 earned coins for one exclusive skin. Each opening has independent odds. Mint Chip 50%, Blue Comet 30%, Dragonfruit 15%, Supernova 4%, Holy Cow 1%. Holy Cow adds a gold halo. A scrolling reel reveals the saved reward. Skip to reveal immediately. Duplicate copies stack in the Paint shop with no refund. Cases close once you own all five. Equip your prize immediately or later in the Paint shop.
 
@@ -50,7 +80,7 @@ Campaign pays on victory. Levels 1–9 pay 14, 16, 18, 20, 22, 24, 26, 28 and 30
 
 Survival banks 8 coins every five captures. Each map has five single-use tokens worth 2 extra coins each. Tokens become permanent at the next wave boundary or campaign win. Ending a run early forfeits pending tokens. Already banked coins are safe. Capture points and combo multipliers only affect scores.
 
-Open **Garage** before launch to improve cruising speed, tractor lift, beam radius and boost recovery. A shield cancels the first time penalty each round, even on level 10. The hit still breaks your combo and counts against a clean run. All ten paint schemes are cosmetic.
+Open **Garage** before launch to improve cruising speed, tractor lift, beam radius and boost recovery. A shield cancels the first time penalty each round, even on level 10. The hit still breaks your combo and counts against a clean run. All 22 paint schemes are cosmetic.
 
 Classic is the default. Buying a part activates Upgraded mode. Switch back to Classic in the garage anytime to use the original stats. Both modes share unlocks and coins, with separate level records and Survival map scores. Progress stays in this browser on this site.
 
@@ -112,9 +142,9 @@ Three.js is distributed under the MIT license. See THREE-LICENSE.txt.
 
 Each raid has its own terrain. Red rings mark collision boundaries. The gold ring in Sunny Farm grants a one-time three-second bonus. On Harvest Road and in Ironworks, watch for moving vehicles. Pine Hollow has rolling fog. Dust Basin has eastward gusts. Brake early on Frost Peak and compensate for changing crosswinds in Beacon Bay.
 
-Radar Ridge searchlights drain boost. Night Watch lights improve visibility instead. In Area 51, the mothership locks a red target on your current position. Leave the circle within 1.65 seconds. The strike repeats every 5.5 seconds. The mothership is an environmental hazard and cannot be shot down.
+Radar Ridge searchlights drain boost. Night Watch lights improve visibility instead. In Area 51, the mothership locks a red target on your current position. Leave the circle within 1.65 seconds. The strike repeats every 5.5 seconds. In campaign it powers down after 11 captures.
 
-Run `npm test` after `npm ci` to verify enemy and environment rules. Edit `worlds.mjs` to adjust the maps. Survival offers all ten environments regardless of campaign progress. Use the arrows or the map dropdown to preview a location before starting or after a run. The first map is labeled Sunny Farm. A retry keeps the same map, and the last choice is saved in the current browser. Weather, vehicles, searchlights and the Area 51 strike remain active. Hits including strikes cost four seconds. The gold time ring remains campaign-only. Each map has a separate best score from this update onward, while Stats retains your overall Survival best.
+Run `npm test` after `npm ci` to verify enemy and environment rules. Edit `worlds.mjs` to adjust the maps. Survival offers all 20 environments regardless of campaign progress. Use the arrows or the map dropdown to preview a location before starting or after a run. The first map is labeled Sunny Farm. A retry keeps the same map, and the last choice is saved in the current browser. Weather, vehicles, searchlights and the Area 51 strike remain active. Hits including strikes cost four seconds. The gold time ring remains campaign-only. Each map has a separate best score from this update onward, while Stats retains your overall Survival best.
 
 
 | Level | Cows | Seconds | Patrols | Hit penalty |
@@ -129,14 +159,24 @@ Run `npm test` after `npm ci` to verify enemy and environment rules. Edit `world
 | Ironworks | 13 | 38 | 5 | 4s |
 | Night Watch | 14 | 37 | 5 | 5s |
 | Area 51 | 14 | 26 | 6 | Run ends |
+| Cinder Rift | 11 | 44 | 4 | 3s |
+| Kelp Station | 12 | 43 | 4 | 3s |
+| Prism City | 12 | 42 | 5 | 3s |
+| Dust Meridian | 13 | 42 | 5 | 3s |
+| Tempest Spire | 13 | 41 | 5 | 4s |
+| Spore Moon | 13 | 40 | 5 | 4s |
+| Orbit Yard | 14 | 40 | 5 | 4s |
+| Glacier Nine | 14 | 39 | 6 | 4s |
+| Flux Harbor | 14 | 38 | 6 | 5s |
+| Eclipse Core | 14 | 35 | 6 | 6s |
 
 Win to unlock the next farm. The selector lets you retry unlocked levels. Progress is local to this browser and origin. Opening a new offline filename may start a fresh save.
 
-From level 6, the entire herd starts outside the beam. Levels 6 and 7 have crossing patrol lanes. In levels 8–10, drones start in random sectors around the farm and change speed and heading as they select new destinations. Retrying generates a fresh patrol layout. Area 51 requires a perfect run. Start moving while a cow is lifting to save time.
+From level 6, the entire herd starts outside the beam. Levels 6 and 7 have crossing patrol lanes. In levels 8–20, drones start in random sectors around the farm and change speed and heading as they select new destinations. Retrying generates a fresh patrol layout. Area 51 requires a perfect run. Start moving while a cow is lifting to save time.
 
 ## Browser regression test
 
-Run `node smoke.cjs` and open test.html in a fresh browser profile. Run `testCampaign()` in the developer console. Expect the string "10". This writes a completed campaign to the test profile. The test samples twelve starts per level, checks cow clearance and patrol variation, and verifies collisions including instant failure on level 10. It isolates progression by disabling drones during scripted captures. It also checks combos, wave progression, respawns, collision resets, Survival scoring and retries. Keep test.html out of the published build.
+Run `node smoke.cjs` and open test.html in a fresh browser profile. Run `testCampaign()` in the developer console. Expect the string "20". This writes a completed campaign to the test profile. The test samples twelve starts per level, checks cow clearance and patrol variation, and verifies collisions including instant failure on level 10. It isolates progression by disabling drones during scripted captures. It also checks combos, wave progression, respawns, collision resets, Survival scoring and retries. Keep test.html out of the published build.
 
 ## Rendering performance
 
