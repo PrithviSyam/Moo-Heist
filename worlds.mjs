@@ -1,3 +1,4 @@
+import {batchFarm} from './rendering.mjs';
 import {frontier,weather,bosses} from './frontier.mjs';
 import * as T from 'three';
 export const maps=[
@@ -24,7 +25,7 @@ export function climate(id,t){
  return {grip:id===4?4:11,wind:id===3?wave**3*3.1:id===5?2.2*Math.sin(t*.95):0,
  fog:id===2?.026+.022*wave:id===3?.021+.021*wave**3:id===8?.039+.008*wave:.021};
 }
-export function landscapes({scene,group,box,ball,shape,cone,reduced}){
+export function landscapes({scene,group,box,ball,shape,cone,reduced,light=false}){
  const cache=new Map(),white=0xfff4d8,dark=0x28283f,steel=0x606780,gold=0xffb638,teal=0x34efde;
  const point=new T.ConeGeometry(1,1,8),circle=new T.TorusGeometry(1,.055,6,40);
  function build(id){
@@ -170,27 +171,19 @@ export function landscapes({scene,group,box,ball,shape,cone,reduced}){
     const echo=zone.clone();root.add(echo);echoes.push(echo);
    }
   }
-  // Batch static decoration by geometry and material.
-  fixed.updateMatrixWorld(true);
-  const sets=new Map();
-  fixed.traverse(o=>{if(o.isMesh){
-   const key=o.geometry.id+'-'+o.material.id;
-   if(!sets.has(key))sets.set(key,[]);sets.get(key).push(o);
-  }});
-  for(const list of sets.values()){
-   const inst=new T.InstancedMesh(list[0].geometry,list[0].material,list.length);
-   list.forEach((o,i)=>inst.setMatrixAt(i,o.matrixWorld));root.add(inst);
-  }
+  // Tile the opaque scenery. Keep moving hazards independent.
+  const sync=batchFarm(fixed,root);
   root.remove(fixed);
-  return {root,vehicles,lights,ring,boss,zone,echoes};
+  return {sync,root,vehicles,lights,ring,boss,zone,echoes};
  }
- const dust=new T.BufferGeometry(),coords=new Float32Array(360*3);
+ const count=light?144:360;
+ const dust=new T.BufferGeometry(),coords=new Float32Array(count*3);
  dust.setAttribute('position',new T.BufferAttribute(coords,3));
  const particles=new T.Points(dust,new T.PointsMaterial({size:.1,transparent:true,opacity:.7,depthWrite:false}));
  particles.frustumCulled=false;scene.add(particles);
  let id,w,next,fire,spent,endlessRun;
  function enter(index,endless=false){
-  if(w)w.root.visible=false;
+  if(w){w.root.visible=false;scene.remove(w.root)}
   id=index;endlessRun=endless;
   if(!cache.has(id)){
    if(cache.size>=4){
@@ -199,18 +192,18 @@ export function landscapes({scene,group,box,ball,shape,cone,reduced}){
    }
    cache.set(id,build(id));
   }
-  w=cache.get(id);w.root.visible=true;w.ring.visible=id===0&&!endless;
+  w=cache.get(id);cache.delete(id);cache.set(id,w);scene.add(w.root);w.root.visible=true;w.ring.visible=id===0&&!endless;
   if(w.zone)w.zone.visible=false;for(const e of w.echoes)e.visible=false;
   next=3;fire=Infinity;spent=false;
   particles.visible=!reduced&&[2,3,4,5,8,10,11,13,14,16,17,19].includes(id);
   particles.material.color.setHex(id>=10?maps[id][4]:id===3?gold:id===2?0xbcff84:white);
   tick(0,{x:0,z:0});
  }
- function tick(t,p,progress=0){
+ function tick(t,p,progress=0,paint=true){
   const state=climate(id,t);scene.fog.density=state.fog;
   const near=(a,r)=>Math.hypot(p.x-a.position.x,p.z-a.position.z)<r;
-  if(particles.visible){
-   for(let i=0;i<360;i++){
+  if(paint&&particles.visible){
+   for(let i=0;i<count;i++){
     coords[i*3]=((i*17.32+t*(id===13?9:id===3?7:1))%38)-19;
     coords[i*3+1]=10-((i*1.39+t*(id===16?14:id===14?10:id===8?8:1.8))%10);
     coords[i*3+2]=(i*5.779%38)-19;
@@ -255,5 +248,5 @@ export function landscapes({scene,group,box,ball,shape,cone,reduced}){
   }
   return weather(id,t,p,state);
  }
- return {enter,tick};
+ return {enter,tick,sync:camera=>w.sync(camera)};
 }

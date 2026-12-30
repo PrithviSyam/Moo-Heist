@@ -1,4 +1,4 @@
-# Moo Heist v1.8.0 · Frontier Worlds
+# Moo Heist v1.8.1 · Frontier Worlds
 
 Fly 20 timed raids, capture the herd and break the Overseer’s defenses. Try every environment immediately in Endless Survival.
 
@@ -180,6 +180,20 @@ Run `node smoke.cjs` and open test.html in a fresh browser profile. Run `testCam
 
 ## Rendering performance
 
-The renderer batches animated parts by geometry and skips offscreen farm tiles. The drawing buffer has a pixel budget and steps down under sustained load, while the interface remains at native resolution. Reload to reset the automatic resolution scale. Simulation updates are split into short steps and discard time beyond 100 ms in a single stalled frame to limit sudden jumps. On very slow devices this can slow the game clock.
+Version 1.8.1 batches moving models and skips offscreen scenery across all 20 environments. Only active map objects participate in scene updates. The four-map cache retains recently visited maps. Menus run at up to 30 FPS and paused screens and dialog backgrounds at up to 10 FPS. Gameplay keeps your chosen 30 or 60 FPS target.
+
+In a software WebGL comparison at 480 × 270, the average submitted triangles per frame across nine matching camera positions changed as follows. These are rendering workload measurements, not hardware frame rates.
+
+| Map | v1.8.0 | v1.8.1 |
+|---|---:|---:|
+| Sunny Farm | 9,100 | 9,100 |
+| Cinder Rift | 10,981 | 6,731 |
+| Prism City | 12,182 | 7,004 |
+| Spore Moon | 50,525 | 9,707 |
+| Eclipse Core | 11,639 | 7,484 |
+
+For slower devices try Medium quality, Light particles and dynamic resolution with the 60 FPS target. Use 30 FPS if frame delivery remains uneven.
+
+The drawing buffer has a pixel budget and steps down under sustained load, while the interface remains at native resolution. Reload to reset the automatic resolution scale. Simulation updates are split into short steps and discard time beyond 100 ms in a single stalled frame to limit sudden jumps. On very slow devices this can slow the game clock.
 
 Run `npm test` after installing dependencies to check enemy logic, environment rules and visibility when the camera moves.

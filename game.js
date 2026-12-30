@@ -1,7 +1,7 @@
 import {frontier,bosses,specialist,powers} from './frontier.mjs';
 import {dayKey,board,tasks,checkIn,finish,route,gifts} from './missions.mjs';
 import {cases as packs,sourceCase,exclusive,openCase,casePrice,drawSkin,caseStart,complete,walletKey,restore,buy,loadout,bonus,parts,paints} from './garage.mjs';
-import {batchActors,batchFarm,resolution} from './rendering.mjs';
+import {pacer,batchActors,batchFarm,resolution} from './rendering.mjs';
 import {maps,towers,landscapes} from './worlds.mjs';
 import {brain,think,steer,disengage} from './enemies.mjs';
 import {stats,save,earned,openStats} from './competition.js';
@@ -17,6 +17,7 @@ const options=config.saver?{...config,quality:'Low',fps:'30',particles:'Off',sha
 const style=season(config.theme);
 const [grass,horizon,details,light]=themes[style];
 const renderer=new T.WebGLRenderer({antialias:options.quality!=='Low'});
+scene.matrixWorldAutoUpdate=false;
 const quality=resolution(renderer,options);
 document.body.append(renderer.domElement);
 function resize(){
@@ -312,7 +313,7 @@ const patrols=lanes.map(z=>{
  lamp.position.y=4.23;drone.add(lamp);drone.signal=lamp;
  return drone;
 });
-function directTeam(dt){
+function directTeam(dt,paint=true){
  const team=stage.drones===patrols.length?patrols:patrols.slice(0,stage.drones),rank=rankNow();
  const world={player:ship.position,vx,vz,rank,team,herd:cows,elapsed,mills};
  const alerts=[];
@@ -365,6 +366,7 @@ function directTeam(dt){
   d.rotation.z=-b.dx*.035;
   if(warn||chase)alerts.push(b.role+(warn?' spotted you':' closing in'));
  }
+ if(!paint)return;
  const tag=$('danger');
  tag.hidden=!alerts.length;
  if(alerts.length)textIfChanged(tag,alerts.length===2?'Two drones closing in':alerts[0]);
@@ -583,8 +585,8 @@ function animateFX(dt){
   flecks.setMatrixAt(n,matrix.makeScale(r,r,r).setPosition(f.x,f.y,f.z));
   flecks.setColorAt(n++,tint.setHex(f.color));
  }
- flecks.count=n;flecks.instanceMatrix.needsUpdate=true;
- if(n)flecks.instanceColor.needsUpdate=true;
+ flecks.count=n;
+ if(n){flecks.instanceMatrix.needsUpdate=true;flecks.instanceColor.needsUpdate=true}
 }
 function record(win=false){
  const key=(wallet.classic?'moo-record-v1-':'moo-gear-v1-')+level;
@@ -699,7 +701,7 @@ function settle(win){
 $('profile').onclick=openStats;
 $('switchMode').onclick=()=>choose(survival?previousLevel:7,!survival);
 
-const worldMap=landscapes({scene,group,box,ball,shape,cone,reduced:reduced||options.particles==="Off"});
+const worldMap=landscapes({scene,group,box,ball,shape,cone,light:options.particles==="Light",reduced:reduced||options.particles==="Off"});
 let bearing=null;
 function choose(i,endless=false,flight=null){
  special=flight;
@@ -906,16 +908,18 @@ function update(dt,paint=true){
  const p=ship.position;
  const reach=tickPowers(dt,p);
  if(!effects[1])enemyClock+=dt;
- const env=worldMap.tick(enemyClock,p,survival?0:score/stage.goal);
+ const env=worldMap.tick(enemyClock,p,survival?0:score/stage.goal,paint);
  const safe=effects[3]>0;
  if(!survival&&env.bonus){time+=env.bonus;announce('Gold ring · +3s')}
  if(env.drain)cooldown=Math.max(cooldown,2);
- const active=[];
- for(let i=0;i<effects.length;i++)if(effects[i])active.push(powers[i]+' '+Math.ceil(effects[i])+'s');
- if(bosses[arena]&&!survival)active.unshift(bosses[arena]+' · '+(score/stage.goal>=.75?'Disabled':Math.ceil(stage.goal*.75-score)+' captures to disable'));
- const label=env.warning?'STRIKE · Leave the red circle':env.drain?'Radar · Boost offline':Math.abs(env.wind)>1?(env.wind>0?'Wind →':'← Wind'):'';
- if(label)active.push(label);
- $('weather').hidden=!active.length;textIfChanged($('weather'),active.join(' · '));
+ if(paint){
+  const active=[];
+  for(let i=0;i<effects.length;i++)if(effects[i])active.push(powers[i]+' '+Math.ceil(effects[i])+'s');
+  if(bosses[arena]&&!survival)active.unshift(bosses[arena]+' · '+(score/stage.goal>=.75?'Disabled':Math.ceil(stage.goal*.75-score)+' captures to disable'));
+  const label=env.warning?'STRIKE · Leave the red circle':env.drain?'Radar · Boost offline':Math.abs(env.wind)>1?(env.wind>0?'Wind →':'← Wind'):'';
+  if(label)active.push(label);
+  $('weather').hidden=!active.length;textIfChanged($('weather'),active.join(' · '));
+ }
  if(env.strike&&!safe){
   hit();buzz(85);stun=.45;chargeHit();
   if(time<=0){stop('end');return}
@@ -937,7 +941,7 @@ function update(dt,paint=true){
  saucer.rotation.z=-vx*.032;saucer.rotation.x=vz*.032;
  let nearest=null,distance=Infinity;
  elapsed+=dt;collect(dt);
- if(!effects[1])directTeam(dt);
+ if(!effects[1])directTeam(dt,paint);
  for(let i=0;i<stage.drones;i++){
   const drone=patrols[i];
 
@@ -978,10 +982,13 @@ function update(dt,paint=true){
    }
    c.body.rotation.y=c.angle;
   }
+  if(!paint)continue;
   c.body.rotation.z=.44*Math.sin(c.lift*Math.PI);
   c.body.position.y=c.lift*c.lift*(3-2*c.lift)*3.35+.045*Math.abs(Math.sin(t*7));
   c.body.scale.setScalar(1-c.lift*.72);
-  c.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*9)*(i===0||i===3?1:-1)*.4);
+  const stride=Math.sin(t*9)*.4;
+  c.legs[0].rotation.x=c.legs[3].rotation.x=stride;
+  c.legs[1].rotation.x=c.legs[2].rotation.x=-stride;
  }
  if(!paint&&score<stage.goal&&time>0)return;
  beam.material.opacity=distance<reach?.5:.22;
@@ -1002,17 +1009,19 @@ function update(dt,paint=true){
  if(score>=stage.goal||time<=0)stop('end');
 }
 let last=performance.now();
-let nextFrame=0;
-const interval=1000/Number(options.fps);
+const due=pacer(Number(options.fps));
+let idleDeadline=0;
 function frame(now){
- if(now+1<nextFrame){requestAnimationFrame(frame);return}
- nextFrame=Math.max(nextFrame+interval,now+interval*.55);
+ requestAnimationFrame(frame);
+ const idle=mode!=='play'&&mode!=='count';
+ if(document.hidden||!due(now)||(idle&&now+1<idleDeadline))return;
+ idleDeadline=idle?now+(mode==='intro'&&!document.querySelector('dialog[open]')?1000/30:100):0;
  quality.sample(now,mode==='play');
  const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
  if(mode==='count')advanceCount(dt);
  else if(mode==='play'){
-  if(elapsed>.23)$('count').hidden=true;
-  const steps=Math.ceil(dt*60);
+  if(elapsed>.23&&!$('count').hidden)$('count').hidden=true;
+  const steps=Math.max(1,Math.ceil(dt*60-.04));
   for(let step=0;step<steps&&mode==='play';step++)update(dt/steps,step===steps-1);
   paintBoost();animateFX(dt);pointDisplay();
   $('score').classList.toggle('urgent',time<=10);
@@ -1036,7 +1045,7 @@ function frame(now){
   camera.position.y+=shake*.24*Math.sin(now*.13);
   shake=Math.max(0,shake-dt);
  }
- syncActors(camera);syncFarm(camera);renderer.render(scene,camera);requestAnimationFrame(frame);
+ scene.updateMatrixWorld();syncActors(camera,true);syncFarm(camera);worldMap.sync(camera);renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
 

@@ -1,5 +1,26 @@
 import * as T from 'three';
 
+// Keep a steady deadline on 60/90/120/144 Hz displays, allowing small
+// timestamp jitter without skipping a whole refresh. Never replay a backlog.
+export function pacer(fps){
+ const period=1000/fps;
+ let next=0;
+ return now=>{
+  if(now+1.5<next)return false;
+  next=now-next>period?now+period:next+period;
+  return true;
+ };
+}
+function upload(batch,n){
+ batch.count=n;batch.visible=n>0;
+ if(!n)return;
+ for(const attr of [batch.instanceMatrix,batch.instanceColor]){
+  if(!attr)continue;
+  attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize);attr.needsUpdate=true;
+ }
+}
+const sceneryMaterial=new T.MeshLambertMaterial({flatShading:true});
+
 // Keep separate scene nodes for animation and collision. Render opaque parts in
 // one instanced draw per geometry. Exclude hidden parents and offscreen parts.
 export function batchActors(scene,roots){
@@ -20,11 +41,11 @@ export function batchActors(scene,roots){
   inst.frustumCulled=false;
   scene.add(inst);batches.push({inst,parts});
  }
- return camera=>{
+ return (camera,updated=false)=>{
   camera.updateMatrixWorld();
   projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   frustum.setFromProjectionMatrix(projection);
-  for(const root of roots)if(root.visible)root.updateMatrixWorld(true);
+  if(!updated)for(const root of roots)if(root.visible)root.updateMatrixWorld(true);
   for(const {inst,parts} of batches){
    let n=0;
    outer:for(const mesh of parts){
@@ -34,8 +55,7 @@ export function batchActors(scene,roots){
     inst.setColorAt(n,mesh.material.color);
     inst.setMatrixAt(n++,mesh.matrixWorld);
    }
-   inst.count=n;inst.visible=n>0;
-   if(n){inst.instanceMatrix.needsUpdate=true;inst.instanceColor.needsUpdate=true}
+   upload(inst,n);
   }
  };
 }
@@ -56,9 +76,9 @@ export function resolution(renderer,cfg={}){
   const delta=now-last;last=now;
   if(!playing||delta<=0||delta>250){frames=slow=0;return}
   if(cfg.adaptive===false||scale<=.7)return;
-  if(delta>(cfg.fps==="30"?42:24))slow++;
-  if(++frames===90){
-   if(slow>=54){scale=Math.max(.7,scale-.15);resize()}
+  if(delta>(cfg.fps==="30"?42:22))slow++;
+  if(++frames===45){
+   if(slow>=25){scale=Math.max(.7,scale-.15);resize()}
    frames=slow=0;
   }
  }
@@ -70,7 +90,7 @@ export function resolution(renderer,cfg={}){
 export function batchFarm(source,farm){
  source.updateMatrixWorld(true);
  const sets=new Map(),projection=new T.Matrix4(),view=new T.Frustum();
- const plain=new T.MeshLambertMaterial({flatShading:true});
+ const plain=sceneryMaterial;
  source.traverse(mesh=>{
   if(!mesh.isMesh)return;
   const mat=mesh.material.isMeshBasicMaterial?mesh.material:plain;
@@ -82,11 +102,12 @@ export function batchFarm(source,farm){
   const tile=set.tiles.get(id);
   if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
   tile.box.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
-  tile.items.push(mesh);set.count++;
+  tile.items.push({matrixWorld:mesh.matrixWorld,material:mesh.material});set.count++;
  });
  for(const set of sets.values()){
   set.batch=new T.InstancedMesh(set.geo,set.mat,set.count);
-  set.batch.frustumCulled=false;set.batch.count=0;farm.add(set.batch);
+  set.batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  set.batch.frustumCulled=false;set.batch.visible=false;set.batch.count=0;farm.add(set.batch);
  }
  return camera=>{
   if(!farm.visible)return;
@@ -103,9 +124,7 @@ export function batchFarm(source,farm){
     if(mat===plain)batch.setColorAt(n,mesh.material.color);
     batch.setMatrixAt(n++,mesh.matrixWorld);
    }
-   batch.count=n;batch.visible=n>0;
-   batch.instanceMatrix.needsUpdate=true;
-   if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
+   upload(batch,n);
   }
  };
 }
