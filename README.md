@@ -1,6 +1,6 @@
 # Moo Heist v1.9.0 · Flight Practice
 
-Choose **Practice** on the home screen to rehearse any world, including locked bosses. Assisted doubles the timer and removes collision time penalties. Standard keeps campaign rules. Review captures, hits and flight time after each attempt. Restart repeats the drill. Home restores your campaign selection. Practice never pays rewards or changes records, missions or unlocks.
+Choose **Practice** on the home screen to rehearse any regular world. Bosses unlock for practice when you reach their level in Campaign. Clear levels 4, 9, 14 and 19 to unlock the respective bosses. Assisted doubles the timer and removes collision time penalties. Standard keeps campaign rules. Review captures, hits and flight time after each attempt. Restart repeats the drill. Home restores your campaign selection. Practice never pays rewards or changes records, missions or unlocks.
 
 Fly 20 timed raids, capture the herd and break the Overseer’s defenses. Try every environment immediately in Endless Survival.
 

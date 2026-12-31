@@ -236,6 +236,19 @@ h1{margin-top:max(60px,7vh)}
 #training select{display:block;width:100%;margin:8px 0 15px;padding:11px;background:#10213b;color:white;border:1px solid #547291;border-radius:10px;font:600 15px system-ui}
 #training p{line-height:1.5;color:#c9dff5}
 #training #launchDrill{width:100%;background:#78f5d4;color:#10233f}
+#stats{box-sizing:border-box;width:min(500px,94vw);padding:0 16px 18px;background:#10213b;border-color:#486689;color:#edf5ff;text-align:left;font:500 14px/1.45 system-ui;overflow:auto;overscroll-behavior:contain}
+#stats header{display:flex;position:sticky;top:0;align-items:center;justify-content:space-between;background:#10213b;padding:12px 0;border-bottom:1px solid #ffffff24}
+#stats header button{position:static;transform:none;margin:0;padding:8px 15px;border-radius:12px;font:bold 14px system-ui;background:#274664;color:white;box-shadow:none}
+#stats h2{margin:0;font-size:21px;color:white}
+#stats h3{margin:14px 0 6px;font:bold 15px system-ui;color:#79f0d0}
+#totals dl{margin:0;border-radius:12px;background:#1b3351;padding:4px 12px}
+#totals dl div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;align-items:center}
+#totals dl div+div{border-top:1px solid #ffffff12}
+#totals dd{margin:0;font-weight:800;color:#ffdf80;white-space:nowrap}
+#stats p{font-size:13px;color:#bccfe7;margin:6px 0}
+#stats summary{cursor:pointer;color:#a8d6ff}
+#medals{margin-top:8px}#medals b{line-height:1.4}
+@media(max-width:400px){#medals{grid-template-columns:1fr}#totals{font-size:13px}}
 </style>
 <main><div id="hud" hidden><div id="bar"><aside id="score"></aside><button id="pause">Pause</button></div>
 <div id="count" hidden></div><div id="meter" hidden><div id="fill"></div></div><div id="pointsBox"><b id="points"></b><span id="loot"></span><div id="chain"></div></div><div id="weather" hidden></div><div id="danger" hidden></div><div id="notice" hidden></div><div id="pad" aria-label="Drag to steer"><div id="knob"></div></div>
@@ -247,7 +260,9 @@ h1{margin-top:max(60px,7vh)}
 <button id="prevMap" aria-label="Previous environment">‹</button>
 <select id="mapSelect" aria-label="Survival environment"></select>
 <button id="nextMap" aria-label="Next environment">›</button>
-</div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="switchMode">Endless Survival</button><button id="missionBtn">Missions</button><button id="profile">Stats</button><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button><dialog id="stats"><h2>Medal cabinet · <span id="tally"></span></h2><div id="totals"></div><div id="medals"></div><footer>Red hunters chase you. Purple interceptors cut ahead. Teal guardians defend cows. Yellow warns of pursuit, white means active chase.<br><br>100 points per cow. Catch again within 4 seconds to build up to 5×. Hits break the chain. Campaign wins earn 10 points per full second left and 250 for a clean run.</footer><form method="dialog"><button>Close</button></form></dialog><dialog id="garage" aria-label="Ship garage"><header><b>Garage</b><span id="funds"></span><form method="dialog"><button>Done</button></form></header>
+</div><div id="levels" aria-label="Choose level"></div><p id="info"></p><br><button id="switchMode">Endless Survival</button><button id="missionBtn">Missions</button><button id="profile">Stats</button><button id="go">START HEIST</button><br><p id="tips">WASD / arrows or drag to fly · Hover over cows to beam them up</p></section></div><button id="full" aria-label="Enter fullscreen" hidden>⛶</button><dialog id="stats" aria-labelledby="statsTitle"><header><h2 id="statsTitle">Flight stats</h2><form method="dialog"><button>Close</button></form></header>
+<div id="totals"></div><h3>Medals earned · <span id="tally"></span></h3><div id="medals"></div>
+<details><summary>How scoring works</summary><p>Each cow earns 100 points. Capture another within 4 seconds to build a combo up to 5×. A hit resets the combo.</p><p>Campaign wins add 10 points per full second left and 250 extra for a win without hits.</p></details></dialog><dialog id="garage" aria-label="Ship garage"><header><b>Garage</b><span id="funds"></span><form method="dialog"><button>Done</button></form></header>
 <nav><button id="partTab" aria-pressed="true">Upgrades</button><button id="paintTab" aria-pressed="false">Paint shop</button><button id="caseTab" aria-pressed="false">Cases</button></nav>
 <label><input id="classic" type="checkbox"> Classic mode · original ship stats</label>
 <small id="shopHint"></small><div id="crate" hidden>
@@ -269,9 +284,9 @@ h1{margin-top:max(60px,7vh)}
 <dialog class="sheet" id="training" aria-label="Flight practice">
 <header>Flight practice<button data-close class="secondary">Close</button></header>
 <p id="report" role="status" hidden></p>
-<label>Choose any world<select id="drillMap"></select></label>
+<label>Practice world<select id="drillMap"></select></label>
 <label>Flight rules<select id="drillRules"><option>Assisted · double time, no time lost on hits</option><option>Standard · campaign rules</option></select></label>
-<p id="brief"></p><p>Practice gives no rewards or records. Campaign progress stays unchanged.</p>
+<p id="brief"></p><p>Unlock bosses in Campaign first. Practice gives no rewards or records.</p>
 <button id="launchDrill">Start practice</button></dialog>
 <dialog class="sheet" id="settings"><header>Settings<button data-close class="secondary">Close</button></header>
 <label>Farm theme<select id="theme"><option>Auto</option><option>Classic</option><option>Halloween</option><option>Cyberpunk</option><option>Midnight</option></select></label>

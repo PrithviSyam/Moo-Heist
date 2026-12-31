@@ -707,20 +707,30 @@ $('switchMode').onclick=()=>choose(survival?previousLevel:7,!survival);
 const worldMap=landscapes({scene,group,box,ball,shape,cone,light:options.particles==="Light",reduced:reduced||options.particles==="Off"});
 let bearing=null;
 const training=$('training'),drillMap=$('drillMap'),rules=$('drillRules');
-stages.forEach((stage,i)=>drillMap.add(new Option((i+1)+' · '+maps[i][0]+(bosses[i]?' / '+bosses[i]:''),i)));
+const canTrain=i=>Number.isInteger(i)&&i>=0&&i<stages.length&&(!bosses[i]||i<=cleared);
+function refreshDrills(){
+ drillMap.replaceChildren();
+ stages.forEach((stage,i)=>{
+  const label=(i+1)+' · '+maps[i][0];
+  const option=new Option(label+(canTrain(i)?(bosses[i]?' / '+bosses[i]:''):' · Locked until level '+i+' is cleared'),i);
+  option.disabled=!canTrain(i);drillMap.add(option);
+ });
+}
 function briefing(){
  const i=drillMap.selectedIndex,stage=stages[i];
  $('brief').textContent=stage.goal+' cows in '+stage.seconds*(rules.selectedIndex?1:2)+'s · '+maps[i][1];
 }
 drillMap.onchange=rules.onchange=briefing;
 $('train').onclick=()=>{
- drillMap.selectedIndex=arena;
+ refreshDrills();drillMap.selectedIndex=canTrain(arena)?arena:previousLevel;
  $('report').hidden=true;briefing();training.showModal();
 };
 $('launchDrill').onclick=()=>{
+ if(!canTrain(drillMap.selectedIndex))return;
  training.close();choose(drillMap.selectedIndex,false,null,rules.selectedIndex?'standard':'assist');play();
 };
 function choose(i,endless=false,flight=null,practice=null){
+ if(practice&&!canTrain(i))return;
  drill=practice;
  special=flight;
  $('missionBtn').hidden=false;

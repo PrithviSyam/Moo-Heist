@@ -5,14 +5,20 @@ window.testCampaign=()=>{
  const check=(value)=>{if(!value)throw Error('campaign check failed at '+level+' '+mode)};
  check($('levels').children[1].disabled);
  const prior=()=>JSON.stringify([stats,wallet,cleared,localStorage.getItem(walletKey),localStorage.getItem('moo-competition-1')]);
+ $('train').click();
+ for(const i of [4,9,14,19]){
+  check(drillMap.options[i].disabled);
+  drillMap.selectedIndex=i;$('launchDrill').click();check(training.open&&level===0&&!drill);
+ }
+ training.close();
  for(const preset of [0,1]){
-  const priorSave=prior(),base=stages[9].seconds;
-  $('train').click();drillMap.selectedIndex=9;rules.selectedIndex=preset;$('launchDrill').click();
-  advanceCount(3);check(level===9&&time===base*(preset?1:2)&&tokens.every(t=>!t.visible));
-  chargeHit();check(preset?time===0:time===base*2);
+  const priorSave=prior(),base=stages[8].seconds;
+  $('train').click();drillMap.selectedIndex=8;rules.selectedIndex=preset;$('launchDrill').click();
+  advanceCount(3);check(level===8&&time===base*(preset?1:2)&&tokens.every(t=>!t.visible));
+  chargeHit();check(preset?time===base-stage.cost:time===base*2);
   stop('paused');$('restartRun').click();advanceCount(3);
-  check(drill&&level===9);score=preset?0:stage.goal;stop('end');
-  check(training.open&&priorSave===prior()&&level===0&&!drill&&stages[9].seconds===base);
+  check(drill&&level===8);score=preset?0:stage.goal;stop('end');
+  check(training.open&&priorSave===prior()&&level===0&&!drill&&stages[8].seconds===base);
   training.close();
  }
  for(const action of ['restartRun','homeRun']){
@@ -69,6 +75,7 @@ window.testCampaign=()=>{
  play();check(countdown===3);advanceCount(3);time=.01;update(.02);check(mode==='end'&&cleared===0);
  $('go').click();advanceCount(3);
  for(let i=0;i<20;i++){
+  refreshDrills();for(const j of [4,9,14,19])check(drillMap.options[j].disabled===(j>i));
   check(level===i&&mode==='play'&&score===0);
   if(stage.drones){
    pickups.forEach(o=>o.visible=false);
