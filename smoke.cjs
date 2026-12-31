@@ -5,6 +5,16 @@ window.testCampaign=()=>{
  const check=(value)=>{if(!value)throw Error('campaign check failed at '+level+' '+mode)};
  check($('levels').children[1].disabled);
  const prior=()=>JSON.stringify([stats,wallet,cleared,localStorage.getItem(walletKey),localStorage.getItem('moo-competition-1')]);
+ for(const preset of [0,1]){
+  const priorSave=prior(),base=stages[9].seconds;
+  $('train').click();drillMap.selectedIndex=9;rules.selectedIndex=preset;$('launchDrill').click();
+  advanceCount(3);check(level===9&&time===base*(preset?1:2)&&tokens.every(t=>!t.visible));
+  chargeHit();check(preset?time===0:time===base*2);
+  stop('paused');$('restartRun').click();advanceCount(3);
+  check(drill&&level===9);score=preset?0:stage.goal;stop('end');
+  check(training.open&&priorSave===prior()&&level===0&&!drill&&stages[9].seconds===base);
+  training.close();
+ }
  for(const action of ['restartRun','homeRun']){
   for(const kind of ['campaign','survival','daily']){
    choose(0);

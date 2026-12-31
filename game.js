@@ -374,12 +374,13 @@ function directTeam(dt,paint=true){
 let rawWallet;
 try{rawWallet=localStorage.getItem(walletKey)}catch{}
 const wallet=restore(rawWallet);
+let drill=null;
 let pending=0,runChain=0;
 let gear=loadout(wallet),earnedCoins=0,shieldLeft=0,blocked=false;
 function balance(){
  $('bank').textContent=wallet.coins;
  $('funds').textContent=wallet.coins+' coins';
- $('loot').textContent='  ·  +'+earnedCoins+' coins'+(pending?' · '+pending+' pending':'')+(shieldLeft?'  ·  Shield':'');
+ $('loot').textContent=drill?' · Practice':'  ·  +'+earnedCoins+' coins'+(pending?' · '+pending+' pending':'')+(shieldLeft?'  ·  Shield':'');
 }
 function storeWallet(){
  balance();
@@ -403,6 +404,7 @@ function configure(){
  balance();
 }
 function chargeHit(){
+ if(drill==="assist"){announce("Practice · No time lost");return}
  if(shieldLeft){
   shieldLeft=0;shield.visible=false;blocked=true;balance();announce('Shield used · No time lost');
  }else{blocked=false;time=Math.max(0,time-stage.cost)}
@@ -704,7 +706,22 @@ $('switchMode').onclick=()=>choose(survival?previousLevel:7,!survival);
 
 const worldMap=landscapes({scene,group,box,ball,shape,cone,light:options.particles==="Light",reduced:reduced||options.particles==="Off"});
 let bearing=null;
-function choose(i,endless=false,flight=null){
+const training=$('training'),drillMap=$('drillMap'),rules=$('drillRules');
+stages.forEach((stage,i)=>drillMap.add(new Option((i+1)+' · '+maps[i][0]+(bosses[i]?' / '+bosses[i]:''),i)));
+function briefing(){
+ const i=drillMap.selectedIndex,stage=stages[i];
+ $('brief').textContent=stage.goal+' cows in '+stage.seconds*(rules.selectedIndex?1:2)+'s · '+maps[i][1];
+}
+drillMap.onchange=rules.onchange=briefing;
+$('train').onclick=()=>{
+ drillMap.selectedIndex=arena;
+ $('report').hidden=true;briefing();training.showModal();
+};
+$('launchDrill').onclick=()=>{
+ training.close();choose(drillMap.selectedIndex,false,null,rules.selectedIndex?'standard':'assist');play();
+};
+function choose(i,endless=false,flight=null,practice=null){
+ drill=practice;
  special=flight;
  $('missionBtn').hidden=false;
  $('payout').hidden=true;
@@ -713,7 +730,7 @@ function choose(i,endless=false,flight=null){
  refreshPilot();$('modeName').textContent=special?'Daily flight':survival?'Survival':'Campaign';
  for(const k of ['garageBtn','locker','prefs'])$(k).hidden=false;
  $('loadout').textContent=wallet.classic?'Classic':'Upgraded';
- if(!survival)previousLevel=i;
+ if(!survival&&!drill)previousLevel=i;
  points=combo=chainTime=noticeTime=0;wave=1;before=earned();pointDisplay();
  $('notice').hidden=true;$('danger').hidden=true;
  $('levels').hidden=survival;
@@ -725,6 +742,10 @@ function choose(i,endless=false,flight=null){
  if(special){
   stage.goal=special.goal;stage.seconds=special.seconds;
   tokens.forEach(t=>t.visible=false);
+ }
+ if(drill){
+  tokens.forEach(t=>t.visible=false);
+  if(drill==='assist')stage={...stage,seconds:stage.seconds*2,cost:0};
  }
  hits=shake=countdown=0;record();
  for(const f of sparks)f.life=0;
@@ -812,7 +833,7 @@ function cancelRun(restart){
  if(mode!=='paused')return;
  $('breakMenu').close();
  if(restart){
-  choose(level,survival,special);
+  choose(level,survival,special,drill);
   play();
  }else {choose(previousLevel);$('menu').hidden=false;}
 }
@@ -825,13 +846,19 @@ function stop(state){
  clearInput();mode=state;$('hud').hidden=true;
  mix(false,0,false);
  if(state==='paused'){
-  $('pauseMap').textContent=(special?'Daily flight':survival?'Survival · Wave '+wave:'Level '+(level+1))+' · '+mapLabel(arena);
+  $('pauseMap').textContent=(drill?'Practice · ':'')+(special?'Daily flight':survival?'Survival · Wave '+wave:'Level '+(level+1))+' · '+mapLabel(arena);
   $('pauseProgress').textContent=score+' cows · '+points+' pts · '+Math.ceil(time)+'s left';
   $('breakMenu').showModal();
   return;
  }
  $('menu').hidden=false;
  const win=score>=stage.goal,final=level===stages.length-1;
+ if(drill){
+  const summary=(win?'Clear':'Time up')+' · '+score+'/'+stage.goal+' cows · '+hits+' hits · '+elapsed.toFixed(1)+'s flown';
+  choose(previousLevel);
+  $('report').textContent=summary;$('report').hidden=false;
+  briefing();training.showModal();return;
+ }
  // Only a natural finish can transfer provisional captures and coins to the save.
  stats.cows+=score;stats.chain=Math.max(stats.chain,runChain);
  if(survival&&!special)stats.herd=Math.max(stats.herd,score);
@@ -1014,7 +1041,7 @@ function update(dt,paint=true){
  }
  if(!paint&&score<stage.goal&&time>0)return;
  beam.material.opacity=distance<reach?.5:.22;
- textIfChanged($('score'),special?'Daily · '+score+'/'+stage.goal+' · '+Math.ceil(time)+'s':survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stun&&blocked?' · BLOCKED':stage.cost===Infinity?(shieldLeft?'':' · NO HITS'):stun?'  −'+stage.cost+'s':''));
+ textIfChanged($('score'),drill?'Practice · '+score+'/'+stage.goal+' · '+Math.ceil(time)+'s':special?'Daily · '+score+'/'+stage.goal+' · '+Math.ceil(time)+'s':survival?'W'+wave+' · '+score+' cows · '+Math.ceil(time)+'s':'LV '+(level+1)+'   •   '+score+' / '+stage.goal+'  •  '+Math.ceil(time)+'s'+(stun&&blocked?' · BLOCKED':stage.cost===Infinity?(shieldLeft?'':' · NO HITS'):stun?'  −'+stage.cost+'s':''));
  const arrow=$('target');
  if(nearest&&distance>2.6){
   const aim=Math.atan2((nearest.z-p.z)*.78,nearest.x-p.x);
